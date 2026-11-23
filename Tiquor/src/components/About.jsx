@@ -51,7 +51,7 @@ function About() {
               <button
                 className="story-text-link"
                 type="button"
-                onClick={() => promiseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                onClick={() => promiseRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })}
               >
                 {text.hero.secondaryCta} <ArrowDown size={15} strokeWidth={1.5} />
               </button>

@@ -69,6 +69,30 @@ function Category() {
 
   return (
     <div className="category-page">
+      {/* Pinned directly under the header, always visible while on the category page. */}
+      <div className="ch-toolbar">
+        <nav className="ch-tabs" aria-label={text.tabsLabel}>
+          {tabGroups.map(([group, items]) => (
+            <div className="ch-tab-group" key={group}>
+              <span className="ch-label">{group.replace(/^Shop by /i, '')}</span>
+              <div className="ch-chips">
+                {items.map((tab) => (
+                  <a
+                    className={`ch-chip ${tab.slug === category.slug ? 'is-active' : ''}`}
+                    href={tab.href}
+                    key={tab.slug}
+                    aria-current={tab.slug === category.slug ? 'page' : undefined}
+                  >
+                    {tab.label}
+                    <span className="ch-chip-count">{tab.products.length}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+      </div>
+
       <section className="bh ch" aria-labelledby="category-title">
         <span className="bh-watermark" aria-hidden="true">{category.titleAccent}</span>
         <div className="bh-inner">
@@ -88,7 +112,7 @@ function Category() {
               className="gold-button bh-cta bh-reveal"
               style={{ '--d': 5 }}
               type="button"
-              onClick={() => shopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              onClick={() => shopRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })}
             >
               {text.ctaLabel} <ArrowDown size={16} strokeWidth={1.5} />
             </button>
@@ -114,29 +138,6 @@ function Category() {
       </section>
 
       <section className="na-shop ch-shop" aria-label={category.label} ref={shopRef}>
-        <div className="ch-toolbar">
-          <nav className="ch-tabs" aria-label={text.tabsLabel}>
-            {tabGroups.map(([group, items]) => (
-              <div className="ch-tab-group" key={group}>
-                <span className="ch-label">{group.replace(/^Shop by /i, '')}</span>
-                <div className="ch-chips">
-                  {items.map((tab) => (
-                    <a
-                      className={`ch-chip ${tab.slug === category.slug ? 'is-active' : ''}`}
-                      href={tab.href}
-                      key={tab.slug}
-                      aria-current={tab.slug === category.slug ? 'page' : undefined}
-                    >
-                      {tab.label}
-                      <span className="ch-chip-count">{tab.products.length}</span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </nav>
-        </div>
-
         <div className="ch-results">
           <span aria-live="polite">Showing {visible.length} {visible.length === 1 ? 'piece' : 'pieces'}</span>
           <div className="ch-sort">

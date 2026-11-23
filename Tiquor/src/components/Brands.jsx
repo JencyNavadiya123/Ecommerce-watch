@@ -100,7 +100,7 @@ function AllBrands({ onQuickView }) {
         ctaLabel={text.exploreLabel}
         stats={heroStats}
         featured={heroBrands}
-        onExplore={() => indexRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        onExplore={() => indexRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })}
       />
 
       <nav className="house-index" aria-label={text.indexTitle} ref={indexRef}>
@@ -215,7 +215,7 @@ function BrandCollection({ slug, onQuickView }) {
 
   return (
     <>
-      <BrandHero brand={brand} onExplore={() => collectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+      <BrandHero brand={brand} onExplore={() => collectionRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })} />
 
       <div className="na-shop brands-shop bh-collection" ref={collectionRef}>
         {brand.available ? (

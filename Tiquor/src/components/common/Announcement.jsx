@@ -1,7 +1,7 @@
 import { ANNOUNCEMENTS } from '../../data/navigation';
 
 function Announcement() {
-  // Repeated twice so the scrolling track loops seamlessly.
+  // Two identical copies make the -50% keyframe a seamless, gap-free loop.
   const content = [...ANNOUNCEMENTS, ...ANNOUNCEMENTS];
 
   return (

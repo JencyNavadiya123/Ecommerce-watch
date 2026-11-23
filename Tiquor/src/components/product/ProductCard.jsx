@@ -10,7 +10,7 @@ function ProductCard({ product, position, onQuickView }) {
   const added = isInBag(product.id);
 
   return (
-    <article className="na-card">
+    <article className="na-card" data-reveal style={{ '--d': position ? (position - 1) % 6 : 0 }}>
       {/* Grid cards show price and brand in the text below, so no floating tags here. */}
       <ProductShowcase product={product} size="card" showPrice={false} showLogo={false} className="na-card-media">
         <span className="na-badge">−{getDiscount(product)}%</span>

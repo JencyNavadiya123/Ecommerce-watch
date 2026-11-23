@@ -1,29 +1,10 @@
-import { useEffect, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
 import WatchShowcase from '../showcase/WatchShowcase';
 
-const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const COLLAGE_POSITIONS = ['is-left', 'is-center', 'is-right'];
 
-// Counts from 0 up to `value` once, easing out. Shows the final value straight away
-// when the visitor prefers reduced motion.
-function CountUp({ value, duration = 1400 }) {
-  const [shown, setShown] = useState(() => (prefersReducedMotion() ? value : 0));
-
-  useEffect(() => {
-    if (prefersReducedMotion()) { setShown(value); return undefined; }
-    let frame;
-    const start = performance.now();
-    const tick = (now) => {
-      const progress = Math.min((now - start) / duration, 1);
-      setShown(Math.round(value * (1 - (1 - progress) ** 3)));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [value, duration]);
-
-  return shown;
+function CountUp({ value }) {
+  return value;
 }
 
 /**

@@ -1,13 +1,61 @@
+import { useEffect, useRef } from 'react';
 import Announcement from './Announcement';
 import Header from './Header';
 import Footer from './Footer';
+import { useHash } from '../../hooks/useHash';
 
 function CommonLayout({ children }) {
+  const topbarRef = useRef(null);
+  const { hash } = useHash();
+
+  // Publish the sticky topbar's live height as --topbar-h so in-page sticky
+  // toolbars can pin just below it (stays correct across breakpoints and resize).
+  useEffect(() => {
+    const topbar = topbarRef.current;
+    if (!topbar) return undefined;
+    const setHeight = () => {
+      document.documentElement.style.setProperty('--topbar-h', `${topbar.offsetHeight}px`);
+    };
+    setHeight();
+    const observer = new ResizeObserver(setHeight);
+    observer.observe(topbar);
+    return () => observer.disconnect();
+  }, []);
+
+  // One global scroll-reveal observer for every [data-reveal] element. Re-scans
+  // on route change so freshly mounted pages animate in too. Lightweight: each
+  // element is revealed once, then unobserved.
+  useEffect(() => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const elements = document.querySelectorAll('[data-reveal]:not(.reveal-in)');
+    if (reduce || !('IntersectionObserver' in window)) {
+      elements.forEach((el) => el.classList.add('reveal-in'));
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('reveal-in');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+    );
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [hash]);
+
   return (
     <div className="app-shell">
-      <Announcement />
-      <Header />
-      <main>{children}</main>
+      {/* Announcement + header travel together and stay pinned to the top while scrolling. */}
+      <div className="app-topbar" ref={topbarRef}>
+        <Announcement />
+        <Header />
+      </div>
+      {/* Keyed by route so each page gently fades in on navigation. */}
+      <main className="page-main" key={hash}>{children}</main>
       <Footer />
     </div>
   );

@@ -25,7 +25,7 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 body {
@@ -35,6 +35,21 @@ body {
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: 18px;
   font-weight: 700;
+  overflow-x: hidden;
+}
+
+/* Media never forces a horizontal scroll on narrow screens. */
+img,
+picture,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
 }
 
 button,
@@ -83,6 +98,99 @@ a {
   overflow-y: visible;
 }
 
+/* Announcement bar + main header, pinned to the top for the whole page.
+   z-index stays below the mobile drawer (10) and modals (20) so they still
+   open above it. Its live height is published as --topbar-h (see CommonLayout). */
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+}
+
+/* ============================================================
+   Global motion layer: opening intro, route fade, scroll reveal,
+   hover polish. Opacity-only where it wraps sticky content, so
+   position: sticky is never broken. Honours reduced-motion.
+   ============================================================ */
+
+/* Each route fades in (opacity only — safe above sticky toolbars) */
+.page-main {
+  animation: page-fade 560ms var(--motion-ease) both;
+}
+
+@keyframes page-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Scroll reveal — add data-reveal to any element (optional --d for stagger).
+   data-reveal="fade" (opacity only), "left"/"right" (slide in), "zoom" (image). */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 760ms var(--motion-ease),
+    transform 760ms var(--motion-ease);
+  transition-delay: calc(var(--d, 0) * 80ms);
+}
+
+[data-reveal='fade'] { transform: none; }
+[data-reveal='left'] { transform: translateX(-30px); }
+[data-reveal='right'] { transform: translateX(30px); }
+[data-reveal='zoom'] { transform: scale(1.06); }
+
+[data-reveal].reveal-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Elements that already run their own animation opt out of reveal transforms. */
+.na-latest .na-card[data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+/* Hover polish for the standard product grids (the home "latest" grid already
+   has its own float + zoom, so it is excluded here). */
+.na-grid:not(.na-latest) .na-card {
+  transition: transform 450ms var(--motion-ease), filter 450ms var(--motion-ease);
+}
+
+.na-grid:not(.na-latest) .na-card .ws-photo {
+  transition: transform 640ms var(--motion-ease);
+  transform-origin: center center;
+}
+
+.na-grid:not(.na-latest) .na-card:hover,
+.na-grid:not(.na-latest) .na-card:focus-within {
+  transform: translateY(-6px);
+  filter: drop-shadow(0 18px 26px rgba(16, 27, 61, 0.16));
+}
+
+.na-grid:not(.na-latest) .na-card:hover .ws-photo,
+.na-grid:not(.na-latest) .na-card:focus-within .ws-photo {
+  transform: scale(1.06);
+}
+
+/* Blanket reduced-motion guard for the global motion layer */
+@media (prefers-reduced-motion: reduce) {
+  .page-main {
+    animation: none;
+  }
+
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .na-grid:not(.na-latest) .na-card,
+  .na-grid:not(.na-latest) .na-card .ws-photo {
+    transition: none;
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -120,8 +228,12 @@ a {
 
 .announcement-track {
   display: inline-flex;
+  flex-wrap: nowrap;
   min-width: max-content;
   animation: announcement-scroll 42s linear infinite;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
 }
 
 .announcement-item {
@@ -137,19 +249,17 @@ a {
 
 @keyframes announcement-scroll {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
 
   to {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .announcement-track {
-    animation-play-state: paused;
-  }
-
+  /* The announcement ticker is required to scroll continuously, so it is not
+     paused here — only the page's smooth-scroll is relaxed. */
   html {
     scroll-behavior: auto;
   }
@@ -926,6 +1036,7 @@ a.mega-brand:hover .mega-brand-name {
   border: 0;
   background: rgba(8, 17, 39, 0.55);
   cursor: pointer;
+  animation: drawer-fade 260ms ease both;
 }
 
 .mobile-drawer {
@@ -936,6 +1047,24 @@ a.mega-brand:hover .mega-brand-name {
   padding: 25px;
   background: var(--ivory);
   box-shadow: 8px 0 25px rgba(8, 17, 39, 0.15);
+  animation: drawer-slide 340ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes drawer-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes drawer-slide {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-overlay,
+  .mobile-drawer {
+    animation: none;
+  }
 }
 
 .drawer-header {
@@ -949,6 +1078,138 @@ a.mega-brand:hover .mega-brand-name {
 .drawer-header img {
   width: 150px;
   color: var(--navy);
+}
+
+/* Search lives in the drawer on phones (the header stays a clean three-up bar). */
+.drawer-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 20px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fffdf9;
+  color: var(--gold);
+}
+
+.drawer-search:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.18);
+}
+
+.drawer-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--navy);
+  font-size: 15px;
+  outline: 0;
+}
+
+.drawer-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.drawer-search button {
+  display: grid;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  place-items: center;
+  background: rgba(16, 27, 61, 0.08);
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.drawer-search-results {
+  display: grid;
+  gap: 2px;
+  margin-top: 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.drawer-search-results button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--navy);
+  cursor: pointer;
+  text-align: left;
+}
+
+.drawer-search-results button:hover {
+  background: rgba(201, 169, 110, 0.1);
+}
+
+.drawer-search-results button span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.drawer-search-results strong {
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drawer-search-results small {
+  color: var(--muted);
+  font-family: 'Manrope', Arial, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.drawer-search-results b {
+  font-family: 'Manrope', Arial, sans-serif;
+  font-size: 13px;
+  color: var(--gold);
+}
+
+.drawer-search-results .utility-empty {
+  padding: 10px 6px;
+}
+
+/* Wishlist + bag shortcuts at the foot of the drawer. */
+.drawer-utility {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.drawer-utility button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--navy);
+  cursor: pointer;
+  font-size: 15px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.drawer-utility button:last-child {
+  border-bottom: 0;
+}
+
+.drawer-utility button:hover {
+  color: var(--burgundy);
 }
 
 .mobile-nav {
@@ -989,30 +1250,53 @@ a.mega-brand:hover .mega-brand-name {
   transform: rotate(180deg);
 }
 
-@media (max-width: 900px) {
-  .header-inner,
-  .mega-menu-inner {
+/* ============================================================
+   Header responsive: desktop ≥1024 keeps the full single row;
+   tablet + mobile (≤1023) switch to the hamburger drawer, with
+   the logo on the left and the menu button on the right.
+   ============================================================ */
+@media (max-width: 1023px) {
+  .header-inner {
     width: 100%;
+    gap: 16px;
     padding-right: 24px;
     padding-left: 24px;
   }
 
-  /* The nav labels get cramped on tablets, so switch to the drawer here. */
-  .header-inner {
-    justify-content: space-between;
-    gap: 16px;
+  /* Logo stays left; everything else is pushed to the right, with the
+     hamburger last so it sits at the far edge. */
+  .logo-link {
+    order: 0;
+    margin-right: auto;
+  }
+
+  .header-actions {
+    order: 1;
+    min-width: 0;
   }
 
   .mobile-menu-button {
     display: inline-grid;
+    order: 2;
   }
 
-  .desktop-nav {
+  /* Nav labels move into the slide-out drawer; the hover mega-menu is desktop-only. */
+  .desktop-nav,
+  .mega-menu {
     display: none;
   }
 
   .header-search-field {
-    width: 190px;
+    width: clamp(150px, 22vw, 200px);
+    min-width: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .mega-menu-inner {
+    width: 100%;
+    padding-right: 24px;
+    padding-left: 24px;
   }
 
   .hero-section {
@@ -1034,12 +1318,12 @@ a.mega-brand:hover .mega-brand-name {
   }
 }
 
-@media (max-width: 680px) {
+/* Mobile header (≤767): logo left, bag + hamburger right. Search and the
+   wishlist live inside the drawer, so the bar never gets crowded. */
+@media (max-width: 767px) {
   .header-inner {
-    width: 100%;
     min-height: 72px;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     padding-right: 16px;
     padding-left: 16px;
   }
@@ -1048,20 +1332,17 @@ a.mega-brand:hover .mega-brand-name {
     width: 128px;
   }
 
-  /* Phones keep only search and bag; account and wishlist live in the drawer. */
-  .optional-action {
+  .optional-action,
+  .header-search-bar {
     display: none;
   }
 
   .header-actions {
-    gap: 8px;
+    gap: 6px;
   }
+}
 
-  .header-search-field {
-    width: clamp(120px, 40vw, 180px);
-    padding: 8px 12px;
-  }
-
+@media (max-width: 680px) {
   .hero-section {
     display: block;
     width: calc(100% - 40px);
@@ -1105,11 +1386,6 @@ a.mega-brand:hover .mega-brand-name {
 
   .footer-newsletter {
     max-width: none;
-  }
-
-  /* Stacked on phones: copyright first, the promise underneath. */
-  .mega-menu {
-    display: none;
   }
 }
 
@@ -1349,6 +1625,21 @@ a.mega-brand:hover .mega-brand-name {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .na-latest .na-card,
+  .na-latest .na-card-media::after,
+  .na-card-body {
+    animation: none;
+  }
+
+  .na-latest .na-card:hover,
+  .na-latest .na-card:focus-within,
+  .na-latest .na-card-media .ws-photo,
+  .na-latest .na-card:hover .na-card-media .ws-photo,
+  .na-latest .na-card:focus-within .na-card-media .ws-photo {
+    transform: none;
+    filter: none;
+  }
+
   .quick-view-modal,
   .quick-view-backdrop {
     animation: none;
@@ -1372,6 +1663,99 @@ html:focus-within {
   animation-delay: 0s !important;
   transition: none !important;
   transition-delay: 0s !important;
+}
+
+/* The luxury announcement ticker is the one intentional continuous animation. */
+.announcement-track,
+.announcement-track::before,
+.announcement-track::after {
+  animation: announcement-scroll 42s linear infinite !important;
+}
+
+.story-closing-ring {
+  animation: story-ring-turn 36s linear infinite !important;
+}
+
+.story-closing-clock-hand {
+  animation: story-closing-tick 36s steps(60, end) infinite !important;
+}
+
+/* Subtle independent float for the two decorative product tags only. */
+.ws-price {
+  animation: ws-tag-float 3.8s ease-in-out infinite !important;
+  animation-delay: var(--ws-offset, 0s) !important;
+}
+
+.ws-logo {
+  animation: ws-tag-float 3.2s ease-in-out infinite !important;
+  animation-delay: calc(var(--ws-offset, 0s) - 0.7s) !important;
+}
+
+.bx-collage-item.is-left .bx-collage-float {
+  animation: bx-brand-float-left 3.5s ease-in-out infinite !important;
+  animation-delay: -0.8s !important;
+}
+
+.bx-collage-item.is-center .bx-collage-float {
+  animation: bx-brand-float-center 4s ease-in-out infinite !important;
+  animation-delay: -1.6s !important;
+}
+
+.bx-collage-item.is-right .bx-collage-float {
+  animation: bx-brand-float-right 3.8s ease-in-out infinite !important;
+  animation-delay: -2.4s !important;
+}
+
+.na-latest .na-card {
+  animation: na-card-float 3.8s ease-in-out infinite !important;
+}
+
+.na-latest .na-card:nth-child(1) {
+  animation-duration: 3.5s !important;
+  animation-delay: -0.6s !important;
+}
+
+.na-latest .na-card:nth-child(2) {
+  animation-duration: 4s !important;
+  animation-delay: -1.4s !important;
+}
+
+.na-latest .na-card:nth-child(3) {
+  animation-duration: 3.8s !important;
+  animation-delay: -2.1s !important;
+}
+
+.na-latest .na-card-media::after {
+  animation: na-gold-sweep 8s ease-in-out infinite !important;
+}
+
+.sv-medallion-ring,
+.sv-medallion::after {
+  animation: sv-turn 25s linear infinite !important;
+}
+
+.sv-medallion-core::before {
+  animation: sv-core-glow 2.6s ease-in-out infinite !important;
+}
+
+.sv-medallion-core > svg {
+  animation: sv-truck-drift 3.2s ease-in-out infinite !important;
+}
+
+.sv-medallion-core > svg circle {
+  animation: sv-wheel-turn 1.2s linear infinite !important;
+}
+
+.heritage-dial::before {
+  animation: heritage-ring-turn 22s linear infinite !important;
+}
+
+.heritage-dial::after {
+  animation: heritage-light-sweep 22s linear infinite !important;
+}
+
+.heritage-dial-sparkle {
+  animation: heritage-sparkle-pulse 2.6s ease-in-out infinite !important;
 }
 
 /* ---------- New arrivals: product section ---------- */
@@ -1576,7 +1960,7 @@ html:focus-within {
 .na-toolbar {
   position: sticky;
   z-index: 4;
-  top: 0;
+  top: var(--topbar-h, 0px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1585,8 +1969,8 @@ html:focus-within {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   padding: 0 40px;
-  background: rgba(247, 243, 235, 0.94);
-  backdrop-filter: blur(8px);
+  background: var(--ivory);
+  box-shadow: 0 22px 34px -30px rgba(8, 17, 39, 0.55);
 }
 
 .na-brand-tabs {
@@ -1825,20 +2209,25 @@ html:focus-within {
 }
 
 .na-shop.ch-shop {
-  padding-top: 0;
+  padding-top: 44px;
 }
 
-/* Control strip under the hero: style and collection pills. Pins to the top on scroll. */
+/* Style + collection pills as a secondary bar, always pinned directly
+   below the sticky header (offset by its live height). */
 .ch-toolbar {
   position: sticky;
   z-index: 4;
-  top: 0;
-  margin: 0 -40px;
+  top: var(--topbar-h, 0px);
   border-bottom: 1px solid var(--line);
-  padding: 16px 40px;
-  background: rgba(247, 243, 235, 0.92);
-  box-shadow: 0 22px 34px -30px rgba(8, 17, 39, 0.55);
-  backdrop-filter: blur(10px);
+  padding: 14px 40px;
+  background: var(--ivory);
+  box-shadow: 0 18px 30px -28px rgba(8, 17, 39, 0.5);
+}
+
+.ch-toolbar .ch-tabs {
+  width: fit-content;
+  max-width: 1360px;
+  margin: 0 auto;
 }
 
 .ch-tabs {
@@ -1960,7 +2349,6 @@ html:focus-within {
 
 @media (max-width: 760px) {
   .ch-toolbar {
-    margin: 0 -20px;
     padding: 12px 20px;
   }
 
@@ -2095,6 +2483,40 @@ html:focus-within {
   display: flex;
   min-width: 0;
   flex-direction: column;
+  position: relative;
+}
+
+.na-latest .na-card {
+  animation: na-card-float 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.na-latest .na-card:nth-child(1) {
+  animation-duration: 3.5s;
+  animation-delay: -0.6s;
+}
+
+.na-latest .na-card:nth-child(2) {
+  animation-duration: 4s;
+  animation-delay: -1.4s;
+}
+
+.na-latest .na-card:nth-child(3) {
+  animation-duration: 3.8s;
+  animation-delay: -2.1s;
+}
+
+@keyframes na-card-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.na-latest .na-card:hover,
+.na-latest .na-card:focus-within {
+  animation-play-state: paused;
+  transform: translateY(-6px);
+  filter: drop-shadow(0 18px 24px rgba(201, 169, 110, 0.16));
+  z-index: 3;
 }
 
 .na-card-quick {
@@ -2128,6 +2550,62 @@ html:focus-within {
 
 .na-card-body {
   padding: 18px 2px 0;
+  animation: na-card-info-in 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes na-card-info-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.na-latest .na-card-media {
+  position: relative;
+  overflow: hidden;
+}
+
+.na-latest .na-card-media::after {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background:
+    linear-gradient(125deg, transparent 42%, rgba(228, 201, 144, 0.38) 49%, transparent 56%)
+    border-box;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  animation: na-gold-sweep 8s ease-in-out infinite;
+}
+
+@keyframes na-gold-sweep {
+  0%, 72%, 100% {
+    opacity: 0;
+    transform: translateX(-12%);
+  }
+  78% {
+    opacity: 0.7;
+  }
+  86% {
+    opacity: 0.22;
+    transform: translateX(12%);
+  }
+}
+
+.na-latest .na-card-media .ws-photo {
+  transition: transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform-origin: center center;
+}
+
+.na-latest .na-card:hover .na-card-media .ws-photo,
+.na-latest .na-card:focus-within .na-card-media .ws-photo {
+  transform: scale(1.05);
 }
 
 .na-card-top {
@@ -3042,12 +3520,6 @@ html:focus-within {
   text-align: center;
 }
 
-.na-card:hover .ws-photo,
-.mega-featured-item:hover .ws-photo,
-.ws-hero:hover .ws-photo {
-  transform: scale(1.05);
-}
-
 /* Floating price tag and logo card */
 .ws-price {
   position: absolute;
@@ -3060,7 +3532,7 @@ html:focus-within {
   color: var(--ivory);
   font-family: 'Manrope', Arial, sans-serif;
   font-variant-numeric: lining-nums tabular-nums;
-  animation: ws-float 4.6s ease-in-out infinite alternate;
+  animation: ws-tag-float 3.8s ease-in-out infinite;
   animation-delay: var(--ws-offset, 0s);
   will-change: transform;
 }
@@ -3081,8 +3553,8 @@ html:focus-within {
 .ws-logo {
   position: absolute;
   z-index: 5;
-  animation: ws-float 5.6s ease-in-out infinite alternate;
-  animation-delay: calc(var(--ws-offset, 0s) - 1.8s);
+  animation: ws-tag-float 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--ws-offset, 0s) - 0.7s);
   transition: opacity 250ms ease;
   will-change: transform;
 }
@@ -3091,9 +3563,9 @@ html:focus-within {
   box-shadow: 0 22px 40px -22px rgba(8, 17, 39, 0.55);
 }
 
-@keyframes ws-float {
-  from { transform: translateY(0); }
-  to { transform: translateY(-8px); }
+@keyframes ws-tag-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
 }
 
 /* Off-screen watches pause their animations. */
@@ -3784,8 +4256,37 @@ html:focus-within {
 
 .bx-collage-float {
   display: block;
-  animation: ws-float 5s ease-in-out infinite alternate;
-  animation-delay: calc(var(--d, 0) * -1.7s);
+  will-change: transform;
+}
+
+.bx-collage-item.is-left .bx-collage-float {
+  animation: bx-brand-float-left 3.5s ease-in-out infinite;
+  animation-delay: -0.8s;
+}
+
+.bx-collage-item.is-center .bx-collage-float {
+  animation: bx-brand-float-center 4s ease-in-out infinite;
+  animation-delay: -1.6s;
+}
+
+.bx-collage-item.is-right .bx-collage-float {
+  animation: bx-brand-float-right 3.8s ease-in-out infinite;
+  animation-delay: -2.4s;
+}
+
+@keyframes bx-brand-float-left {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes bx-brand-float-center {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+@keyframes bx-brand-float-right {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
 }
 
 .bx-collage-name {
@@ -4386,6 +4887,9 @@ html:focus-within {
   -webkit-mask-image: radial-gradient(closest-side, transparent 94%, #000 95%);
   mask-image: radial-gradient(closest-side, transparent 94%, #000 95%);
   pointer-events: none;
+  transform-origin: center center;
+  animation: heritage-ring-turn 22s linear infinite;
+  will-change: transform;
 }
 
 .heritage-dial-ring {
@@ -4394,6 +4898,37 @@ html:focus-within {
   border: 1px dashed rgba(201, 169, 110, 0.22);
   border-radius: 50%;
   pointer-events: none;
+}
+
+.heritage-dial-orbit {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: 50%;
+  transform-origin: center center;
+}
+
+.heritage-dial::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 2.5%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 318deg,
+    rgba(228, 201, 144, 0.04) 326deg,
+    rgba(228, 201, 144, 0.18) 338deg,
+    rgba(228, 201, 144, 0.62) 348deg,
+    rgba(228, 201, 144, 0.18) 358deg,
+    rgba(228, 201, 144, 0.04) 360deg
+  );
+  mask-image: radial-gradient(closest-side, transparent 91%, #000 92%, #000 96%, transparent 97%);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 91%, #000 92%, #000 96%, transparent 97%);
+  pointer-events: none;
+  animation: heritage-light-sweep 22s linear infinite;
+  will-change: transform;
 }
 
 .heritage-dial-hand {
@@ -4408,7 +4943,8 @@ html:focus-within {
   box-shadow: 0 0 14px rgba(228, 201, 144, 0.45);
   transform: translate(-50%, -100%) rotate(var(--hand, 0deg));
   transform-origin: 50% 100%;
-  transition: transform 900ms cubic-bezier(0.22, 0.8, 0.3, 1);
+  /* Driven only by --hand (the active house); glides smoothly between houses. */
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .heritage-dial-centre {
@@ -4423,6 +4959,53 @@ html:focus-within {
   background: radial-gradient(circle at 50% 35%, #15224a, #091230);
   box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.8);
   text-align: center;
+}
+
+.heritage-dial-sparkle {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  color: var(--gold-light);
+  font-size: max(10px, 2cqw);
+  transform: translateX(-50%);
+  text-shadow: 0 0 12px rgba(228, 201, 144, 0.5);
+  animation: heritage-sparkle-pulse 2.6s ease-in-out infinite;
+}
+
+.heritage-dial-sound {
+  position: absolute;
+  z-index: 5;
+  right: 9%;
+  bottom: 16%;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(201, 169, 110, 0.48);
+  border-radius: 50%;
+  place-items: center;
+  background: rgba(8, 17, 39, 0.88);
+  color: var(--gold-light);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.heritage-dial-sound.is-active,
+.heritage-dial-sound:hover {
+  border-color: var(--gold-light);
+  background: var(--burgundy);
+  color: #fff7df;
+}
+
+.heritage-dial-centre-detail {
+  display: grid;
+  place-items: center;
+  gap: 0.6cqw;
+  animation: heritage-centre-swap 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes heritage-centre-swap {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 .heritage-dial-centre-year {
@@ -4469,6 +5052,10 @@ html:focus-within {
   gap: 0.8cqw;
 }
 
+@keyframes heritage-marker-upright {
+  to { transform: rotate(-360deg); }
+}
+
 .heritage-marker .brand-mark {
   width: 14cqw;
   border-color: rgba(201, 169, 110, 0.35);
@@ -4493,6 +5080,33 @@ html:focus-within {
 
 .heritage-marker.is-active .heritage-marker-year {
   color: var(--gold-light);
+}
+
+@keyframes heritage-orbit-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes heritage-ring-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes heritage-light-sweep {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes heritage-hand-tick {
+  to { transform: translate(-50%, -100%) rotate(360deg); }
+}
+
+@keyframes heritage-sparkle-pulse {
+  0%, 100% {
+    opacity: 0.72;
+    filter: drop-shadow(0 0 2px rgba(228, 201, 144, 0.25));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 7px rgba(228, 201, 144, 0.7));
+  }
 }
 
 /* Hallmarks + sub-dials (components/about/Hallmarks.jsx) */
@@ -4866,7 +5480,8 @@ html:focus-within {
   .hallmark-icon,
   .heritage-dial-hand,
   .heritage-marker .brand-mark,
-  .story-heritage-detail {
+  .story-heritage-detail,
+  .heritage-dial-centre-detail {
     animation: none;
     transition: none;
   }
@@ -5002,22 +5617,305 @@ html:focus-within {
   background: rgba(201, 169, 110, 0.1);
 }
 
-/* Newest watches inside a slowly turning engraved ring */
+/* Newest watches fanned on a dark stage with concentric guide rings
+   (components/about/StoryClosing.jsx). Isolated from .bx-collage. */
 .story-closing-visual {
   position: relative;
   display: grid;
   place-items: center;
 }
 
+.podium {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 500px;
+}
+
+/* Faint concentric guide rings radiating up from the base of the trio */
+.podium-rings {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: repeating-radial-gradient(
+    circle at 50% 56%,
+    transparent 0 45px,
+    rgba(201, 169, 110, 0.14) 45px 46px
+  );
+  -webkit-mask: radial-gradient(circle at 50% 56%, #000 30%, transparent 80%);
+  mask: radial-gradient(circle at 50% 56%, #000 30%, transparent 80%);
+  pointer-events: none;
+  animation: podium-rings-breathe 7s ease-in-out infinite;
+}
+
+/* Gold ripples expanding outward from the base, like sonar on the dial */
+.podium-rings::before,
+.podium-rings::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 180px;
+  aspect-ratio: 1;
+  border: 1px solid rgba(201, 169, 110, 0.4);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.35);
+  opacity: 0;
+  animation: podium-ripple 5.6s ease-out infinite;
+}
+
+.podium-rings::after {
+  animation-delay: 2.8s;
+}
+
+@keyframes podium-rings-breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.04); opacity: 0.82; }
+}
+
+@keyframes podium-ripple {
+  0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0; }
+  12% { opacity: 0.55; }
+  100% { transform: translate(-50%, -50%) scale(2.9); opacity: 0; }
+}
+
+/* Warm glow lifting the centre watch off the navy, gently breathing */
+.podium-glow {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: min(62%, 340px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(228, 201, 144, 0.16), transparent 68%);
+  filter: blur(6px);
+  z-index: 0;
+  pointer-events: none;
+  animation: podium-glow-pulse 6s ease-in-out infinite;
+}
+
+@keyframes podium-glow-pulse {
+  0%, 100% { opacity: 0.75; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+}
+
+.podium-stage {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 540px);
+  height: 440px;
+}
+
+.podium-item {
+  position: absolute;
+  display: block;
+  width: 34%;
+  cursor: pointer;
+}
+
+.podium-item .ws {
+  width: 100%;
+  animation: podium-bob 4.4s ease-in-out infinite;
+  animation-delay: var(--bob, 0s);
+}
+
+.podium-item.is-left {
+  --tilt: -7deg;
+  --bob: -0.8s;
+  --rin: 0.12s;
+  z-index: 1;
+  top: 88px;
+  left: 1%;
+}
+
+.podium-item.is-center {
+  --tilt: 0deg;
+  --bob: -1.6s;
+  --rin: 0s;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  width: 41%;
+  transform: translateX(-50%);
+}
+
+.podium-item.is-right {
+  --tilt: 7deg;
+  --bob: -2.4s;
+  --rin: 0.22s;
+  z-index: 1;
+  top: 98px;
+  right: 1%;
+}
+
+.podium-item:hover,
+.podium-item:focus-visible {
+  z-index: 3;
+  outline: none;
+}
+
+/* The tilted, gently floating watch */
+.podium-float {
+  display: block;
+  opacity: 1;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.5s var(--motion-ease), filter 0.5s var(--motion-ease);
+  filter: drop-shadow(0 30px 34px rgba(4, 10, 26, 0.55));
+}
+
+/* Hidden until the showcase scrolls into view */
+.podium:not(.is-revealed) .podium-float,
+.podium:not(.is-revealed) .podium-name {
+  opacity: 0;
+}
+
+/* Staggered rise + fade entrance (centre first, then the wings) */
+.podium.is-revealed .podium-float {
+  animation: podium-rise 0.75s var(--motion-ease) backwards;
+  animation-delay: var(--rin, 0s);
+}
+
+.podium.is-revealed .podium-name {
+  animation: podium-fade 0.6s ease backwards;
+  animation-delay: calc(var(--rin, 0s) + 0.18s);
+}
+
+@keyframes podium-rise {
+  from {
+    opacity: 0;
+    transform: rotate(var(--tilt, 0deg)) translateY(44px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--tilt, 0deg)) translateY(0) scale(1);
+  }
+}
+
+@keyframes podium-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.podium-item:hover .podium-float,
+.podium-item:focus-visible .podium-float {
+  transform: rotate(calc(var(--tilt, 0deg) / 2)) translateY(-10px);
+  filter: drop-shadow(0 34px 42px rgba(4, 10, 26, 0.6))
+    drop-shadow(0 0 22px rgba(228, 201, 144, 0.45));
+}
+
+@keyframes podium-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* Level labels, spread wide so they never collide */
+.podium-name {
+  display: block;
+  margin-top: 16px;
+  text-align: center;
+  color: var(--gold-light);
+  font-family: 'Manrope', Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  transition: color 0.4s ease;
+}
+
+.podium-item:hover .podium-name,
+.podium-item:focus-visible .podium-name {
+  color: #fff7df;
+}
+
+/* Tablet */
+@media (max-width: 1000px) {
+  .podium {
+    min-height: 440px;
+  }
+
+  .podium-stage {
+    height: 400px;
+  }
+}
+
+/* Mobile: a clean swipeable row */
+@media (max-width: 680px) {
+  .podium {
+    min-height: 0;
+    padding: 20px 0;
+  }
+
+  .podium-rings {
+    opacity: 0.5;
+  }
+
+  .podium-stage {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    width: 100%;
+    height: auto;
+    padding: 0 max(16px, 6%);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .podium-stage::-webkit-scrollbar {
+    display: none;
+  }
+
+  .podium-item {
+    position: static;
+    flex: 0 0 58%;
+    width: auto;
+  }
+
+  .podium-item.is-center {
+    width: auto;
+    transform: none;
+  }
+
+  .podium-float {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .podium-item .ws,
+  .podium-rings,
+  .podium-rings::before,
+  .podium-rings::after,
+  .podium-glow,
+  .podium.is-revealed .podium-float,
+  .podium.is-revealed .podium-name {
+    animation: none;
+  }
+
+  .podium-float {
+    transition: none;
+  }
+
+  /* Everything rests fully visible when motion is reduced */
+  .podium:not(.is-revealed) .podium-float,
+  .podium:not(.is-revealed) .podium-name {
+    opacity: 1;
+  }
+}
+
+
+
 .story-closing-ring {
   position: absolute;
   top: 40%;
   left: 50%;
-  width: min(118%, 560px);
+  width: min(132%, 620px);
   aspect-ratio: 1;
   overflow: visible;
   transform: translate(-50%, -50%);
-  animation: story-ring-turn 80s linear infinite;
+  animation: story-ring-turn 36s linear infinite;
   pointer-events: none;
 }
 
@@ -5042,7 +5940,74 @@ html:focus-within {
   text-transform: uppercase;
 }
 
+.story-closing-clock-hand {
+  position: absolute;
+  z-index: 4;
+  top: 40%;
+  left: 50%;
+  width: min(132%, 620px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+  animation: story-closing-tick 36s steps(60, end) infinite;
+}
+
+.story-closing-clock-hand::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border: 1.5px solid var(--gold-light);
+  border-radius: 50%;
+  background: var(--navy-deep);
+  content: '';
+  transform: translate(-50%, -50%);
+}
+
+.story-closing-clock-hand span {
+  position: absolute;
+  bottom: 50%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 26%;
+  border-radius: 999px;
+  background: var(--gold-light);
+  box-shadow: 0 0 8px rgba(228, 201, 144, 0.35);
+}
+
+.story-clock-sound {
+  position: absolute;
+  z-index: 5;
+  right: 10%;
+  bottom: 8%;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(201, 169, 110, 0.5);
+  border-radius: 50%;
+  place-items: center;
+  background: rgba(8, 17, 39, 0.82);
+  color: var(--gold-light);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.story-clock-sound:hover,
+.story-clock-sound.is-active {
+  border-color: var(--gold-light);
+  background: var(--burgundy);
+  color: #fff7df;
+}
+
 @keyframes story-ring-turn {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes story-closing-tick {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
   to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 
@@ -5073,7 +6038,11 @@ html:focus-within {
   }
 
   .story-closing-ring {
-    width: min(100%, 440px);
+    width: min(112%, 500px);
+  }
+
+  .story-closing-clock-hand {
+    width: min(112%, 500px);
   }
 }
 
@@ -5099,7 +6068,11 @@ html:focus-within {
   }
 
   .story-closing-ring {
-    width: min(108%, 340px);
+    width: min(118%, 380px);
+  }
+
+  .story-closing-clock-hand {
+    width: min(118%, 380px);
   }
 
   .story-moments ul {
@@ -5160,7 +6133,7 @@ html:focus-within {
 
 .sv-medallion-ring {
   border: 1px solid rgba(201, 169, 110, 0.5);
-  animation: sv-turn 90s linear infinite;
+  animation: sv-turn 25s linear infinite;
 }
 
 .sv-medallion-ring::before,
@@ -5181,6 +6154,26 @@ html:focus-within {
   mask-image: radial-gradient(closest-side, transparent 85%, #000 86%);
 }
 
+/* A bright gold arc sweeps clockwise around the dial. The tick ring is uniform, so
+   without this sweep its rotation is imperceptible — this makes the motion read. */
+.sv-medallion::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(228, 201, 144, 0) 0deg,
+    rgba(228, 201, 144, 0.7) 45deg,
+    rgba(228, 201, 144, 0) 95deg,
+    rgba(228, 201, 144, 0) 360deg
+  );
+  -webkit-mask-image: radial-gradient(closest-side, transparent 82%, #000 84%);
+  mask-image: radial-gradient(closest-side, transparent 82%, #000 84%);
+  pointer-events: none;
+  animation: sv-turn 25s linear infinite;
+}
+
 .sv-medallion-core {
   position: relative;
   display: grid;
@@ -5192,6 +6185,52 @@ html:focus-within {
   background: radial-gradient(circle at 50% 35%, rgba(228, 201, 144, 0.18), rgba(8, 17, 39, 0.7) 70%);
   box-shadow: 0 40px 70px -30px rgba(0, 0, 0, 0.7);
   color: var(--gold-light);
+}
+
+.sv-medallion-core::before {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(228, 201, 144, 0.24), rgba(228, 201, 144, 0.02) 58%, transparent 70%);
+  box-shadow: 0 0 24px rgba(228, 201, 144, 0.12);
+  animation: sv-core-glow 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.sv-medallion-core > svg {
+  position: relative;
+  z-index: 1;
+  animation: sv-truck-drift 3.2s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.sv-medallion-core > svg circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sv-wheel-turn 1.2s linear infinite;
+  will-change: transform;
+}
+
+@keyframes sv-truck-drift {
+  0%, 100% { transform: translateX(-2px); }
+  50% { transform: translateX(4px); }
+}
+
+@keyframes sv-wheel-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sv-core-glow {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
 }
 
 @keyframes sv-turn {

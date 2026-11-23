@@ -2,10 +2,6 @@ import { useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import BrandMark from '../brand/BrandMark';
 
-const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-// Reduced motion still loops, just more slowly (and CSS drops the swinging hand).
-const AUTO_ADVANCE_MS = 3200;
-const REDUCED_ADVANCE_MS = 6000;
 
 /**
  * Our houses as hour markers on a watch face, oldest at twelve o'clock, running clockwise.
@@ -29,12 +25,19 @@ function HeritageDial({ brands, eyebrow, title, intro, visitLabel }) {
     return { active: index, angle: angle + forward };
   });
 
+  // The needle moves on its own from house to house (the logos stay fixed),
+  // pausing while the visitor hovers or focuses the dial. Still for reduced motion.
   useEffect(() => {
     if (holding || count < 2) return undefined;
-    const timer = setInterval(() => {
-      setHand(({ active, angle }) => ({ active: (active + 1) % count, angle: angle + step }));
-    }, prefersReducedMotion() ? REDUCED_ADVANCE_MS : AUTO_ADVANCE_MS);
-    return () => clearInterval(timer);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const id = window.setInterval(() => {
+      setHand(({ active, angle }) => {
+        const next = (active + 1) % count;
+        const forward = (((next * step - angle) % 360) + 360) % 360 || step;
+        return { active: next, angle: angle + forward };
+      });
+    }, 2400);
+    return () => window.clearInterval(id);
   }, [holding, count, step]);
 
   if (!count) return null;
@@ -71,31 +74,37 @@ function HeritageDial({ brands, eyebrow, title, intro, visitLabel }) {
           onFocus={() => setFocused(true)}
           onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setFocused(false)}
         >
-          <span className="heritage-dial-ring" aria-hidden="true" />
           <span className="heritage-dial-hand" aria-hidden="true" />
 
           <div className="heritage-dial-centre" aria-hidden="true">
-            <span className="heritage-dial-centre-year">{current.founded}</span>
-            <span className="heritage-dial-centre-name">{current.name}</span>
-            <span className="heritage-dial-centre-origin">{current.origin}</span>
+            <span className="heritage-dial-sparkle" aria-hidden="true">✦</span>
+            {/* Mirrors the house the hand points at, so the centre, the hand and the copy always agree. */}
+            <span className="heritage-dial-centre-detail" key={current.slug}>
+              <span className="heritage-dial-centre-year">{current.founded}</span>
+              <span className="heritage-dial-centre-name">{current.name}</span>
+              <span className="heritage-dial-centre-origin">{current.origin}</span>
+            </span>
           </div>
 
-          <ol className="heritage-dial-markers">
-            {brands.map((brand, index) => (
-              <li key={brand.slug} style={{ '--a': `${index * step}deg` }}>
-                <a
-                  className={`heritage-marker ${index === active ? 'is-active' : ''}`}
-                  href={brand.href}
-                  aria-label={`${brand.name}, founded ${brand.founded} in ${brand.origin}`}
-                  onPointerEnter={(event) => isMouse(event) && moveTo(index)}
-                  onFocus={() => moveTo(index)}
-                >
-                  <BrandMark brand={brand} size="sm" />
-                  <span className="heritage-marker-year">{brand.founded}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
+          <div className="heritage-dial-orbit" aria-label="Watch brand history timeline">
+            <span className="heritage-dial-ring" aria-hidden="true" />
+            <ol className="heritage-dial-markers">
+              {brands.map((brand, index) => (
+                <li key={brand.slug} style={{ '--a': `${index * step}deg` }}>
+                  <a
+                    className={`heritage-marker ${index === active ? 'is-active' : ''}`}
+                    href={brand.href}
+                    aria-label={`${brand.name}, founded ${brand.founded} in ${brand.origin}`}
+                    onPointerEnter={(event) => isMouse(event) && moveTo(index)}
+                    onFocus={() => moveTo(index)}
+                  >
+                    <BrandMark brand={brand} size="sm" />
+                    <span className="heritage-marker-year">{brand.founded}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </div>
     </section>

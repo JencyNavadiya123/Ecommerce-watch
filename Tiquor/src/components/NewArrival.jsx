@@ -47,9 +47,9 @@ function ArrivalShowcase() {
       </video>
       <div className="arrival-showcase-overlay" />
       <div className="arrival-showcase-copy">
-        <p className="eyebrow">{showcase.eyebrow}</p>
-        <h1 id="showcase-title">{showcase.titleLead}<br /><span>{showcase.titleAccent}</span></h1>
-        <p>{showcase.tagline}</p>
+        <p className="eyebrow" data-reveal style={{ '--d': 0 }}>{showcase.eyebrow}</p>
+        <h1 id="showcase-title" data-reveal style={{ '--d': 1 }}>{showcase.titleLead}<br /><span>{showcase.titleAccent}</span></h1>
+        <p data-reveal style={{ '--d': 2 }}>{showcase.tagline}</p>
       </div>
     </section>
   );
@@ -83,7 +83,7 @@ function NewArrival() {
   // "View all" opens the full listing in place, so bring the products into view.
   useEffect(() => {
     if (isFullListing && !wasFullListing.current) {
-      shopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      shopRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
     wasFullListing.current = isFullListing;
   }, [isFullListing]);
@@ -93,7 +93,7 @@ function NewArrival() {
     const linkedFilters = filtersFromHash(location.hash);
     if (!linkedFilters) return;
     setFilters(linkedFilters);
-    shopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    shopRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
   }, [location]);
 
   // Once the shopper changes filters by hand, drop the link's query so the same
@@ -118,9 +118,9 @@ function NewArrival() {
       <section className="na-shop" aria-labelledby="shop-arrivals-title" ref={shopRef}>
         <header className="na-head">
           <div className="na-head-copy">
-            <p className="eyebrow">{shop.eyebrow}</p>
-            <h1 id="shop-arrivals-title">{shop.titleLead} <em>{shop.titleAccent}</em></h1>
-            <p className="na-head-intro">{shop.intro}</p>
+            <p className="eyebrow" data-reveal style={{ '--d': 0 }}>{shop.eyebrow}</p>
+            <h1 id="shop-arrivals-title" data-reveal style={{ '--d': 1 }}>{shop.titleLead} <em>{shop.titleAccent}</em></h1>
+            <p className="na-head-intro" data-reveal style={{ '--d': 2 }}>{shop.intro}</p>
           </div>
           <aside className="na-ledger" aria-label={shop.ledgerLabel}>
             <span className="na-ledger-jewel" aria-hidden="true">✦</span>

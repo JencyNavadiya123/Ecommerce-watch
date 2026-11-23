@@ -152,6 +152,7 @@ function Header() {
   const openSearchResult = (product) => {
     closeSearch();
     closeMenu();
+    setMobileOpen(false);
     setUtilityPanel(null);
     setQuickViewProduct(product);
   };
@@ -301,6 +302,32 @@ function Header() {
           <button className="drawer-overlay" type="button" aria-label="Close menu" onClick={closeMenus} />
           <aside className="mobile-drawer" aria-label="Mobile navigation">
             <div className="drawer-header"><img src={logo} alt={SITE.name} /><button className="icon-button" type="button" aria-label="Close menu" onClick={closeMenus}><X size={22} strokeWidth={1.5} /></button></div>
+            <form className="drawer-search" role="search" onSubmit={submitSearch}>
+              <Search size={18} strokeWidth={1.6} aria-hidden="true" />
+              <label className="sr-only" htmlFor="drawer-search">Search watches</label>
+              <input
+                id="drawer-search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search watches"
+                autoComplete="off"
+              />
+              {searchQuery && (
+                <button type="button" aria-label="Clear search" onClick={() => setSearchQuery('')}><X size={15} strokeWidth={1.8} /></button>
+              )}
+            </form>
+            {searchQuery.trim() && (
+              <div className="drawer-search-results">
+                {searchResults.map((product) => (
+                  <button type="button" onClick={() => openSearchResult(product)} key={product.id}>
+                    <span className="utility-product-image" style={{ backgroundImage: `url("${product.image}")` }} aria-hidden="true" />
+                    <span><strong>{product.name}</strong><small>{product.brand} · {product.type}</small></span>
+                    <b>{formatPrice(product.price)}</b>
+                  </button>
+                ))}
+                {searchResults.length === 0 && <p className="utility-empty">No watches match that search.</p>}
+              </div>
+            )}
             <nav className="mobile-nav">
               <a href={PRIMARY_LINK.href} onClick={closeMenus}>{PRIMARY_LINK.label}</a>
               {Object.entries(menuGroups).map(([key, group]) => <div className="mobile-nav-group" key={key}>
@@ -315,6 +342,16 @@ function Header() {
               </div>)}
               <a href={SECONDARY_LINK.href} onClick={closeMenus}>{SECONDARY_LINK.label}</a>
             </nav>
+            <div className="drawer-utility">
+              <button type="button" onClick={() => openUtilityPanel('wishlist')}>
+                <Heart size={18} strokeWidth={1.5} aria-hidden="true" />
+                Wishlist{wishlist.length > 0 ? ` (${wishlist.length})` : ''}
+              </button>
+              <button type="button" onClick={() => openUtilityPanel('bag')}>
+                <ShoppingBag size={18} strokeWidth={1.5} aria-hidden="true" />
+                Shopping bag{bag.length > 0 ? ` (${bag.length})` : ''}
+              </button>
+            </div>
           </aside>
         </div>
       )}

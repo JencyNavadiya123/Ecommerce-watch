@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { getBrandByName } from '../../data/brands';
 import { getCategoryHref } from '../../data/categories';
@@ -6,22 +7,43 @@ import { brandLink, SHOP_PATH } from '../../utils/hash';
 import { takePerGroup } from '../../utils/products';
 import WatchShowcase from '../showcase/WatchShowcase';
 
-const COLLAGE_POSITIONS = ['is-left', 'is-center', 'is-right'];
+const CARD_POSITIONS = ['is-left', 'is-center', 'is-right'];
 // The newest piece from each of the three most recent houses (products are listed newest first).
 const newest = takePerGroup(products, 'brand', 1).slice(0, 3);
 
 /**
  * Closing invitation for the "Our story" page: a navy caseback panel with the call to
- * action, occasion shortcuts into the category pages, and the newest watches inside a
- * slowly turning engraved ring.
+ * action and occasion shortcuts, beside a fanned trio of the three newest watches —
+ * bigger arch cards, gently floating over faint concentric guide rings, with level labels.
  * content: ABOUT_CONTENT.closing
  */
 function StoryClosing({ content }) {
+  const podiumRef = useRef(null);
+  const [revealed, setRevealed] = useState(false);
+
+  // Play the watches' entrance once, when the showcase scrolls into view.
+  useEffect(() => {
+    const element = podiumRef.current;
+    if (!element || !('IntersectionObserver' in window)) {
+      setRevealed(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '-12% 0px' },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   const moments = content.moments
     .map((moment) => ({ ...moment, href: getCategoryHref(moment.gender, moment.category) }))
     .filter((moment) => moment.href);
-  // Repeated so the engraving runs all the way round the ring.
-  const engraving = `${content.engraving} ✦ `.repeat(3);
 
   return (
     <section className="story-closing" aria-labelledby="story-closing-title">
@@ -58,30 +80,25 @@ function StoryClosing({ content }) {
 
         {newest.length > 0 && (
           <div className="story-closing-visual">
-            <svg className="story-closing-ring" viewBox="0 0 400 400" aria-hidden="true">
-              <defs>
-                <path id="story-ring-path" d="M200,200 m-170,0 a170,170 0 1,1 340,0 a170,170 0 1,1 -340,0" />
-              </defs>
-              <circle cx="200" cy="200" r="190" />
-              <circle cx="200" cy="200" r="150" />
-              <text>
-                <textPath href="#story-ring-path" textLength="1060">{engraving}</textPath>
-              </text>
-            </svg>
-            <div className="bx-collage story-closing-collage">
-              {newest.map((product, index) => (
-                <a
-                  className={`bx-collage-item ${COLLAGE_POSITIONS[index]}`}
-                  href={brandLink(getBrandByName(product.brand)?.slug)}
-                  key={product.id}
-                  aria-label={`${product.name}, from the ${product.brand} collection`}
-                >
-                  <span className="bx-collage-float" style={{ '--d': index }}>
-                    <WatchShowcase image={product.image} alt={product.name} fit={product.fit} size="mini" shape="arch" />
-                    <span className="bx-collage-name">{product.brand}</span>
-                  </span>
-                </a>
-              ))}
+            <div className={`podium ${revealed ? 'is-revealed' : ''}`} ref={podiumRef}>
+              <span className="podium-rings" aria-hidden="true" />
+              <span className="podium-glow" aria-hidden="true" />
+
+              <div className="podium-stage">
+                {newest.map((product, index) => (
+                  <a
+                    className={`podium-item ${CARD_POSITIONS[index]}`}
+                    href={brandLink(getBrandByName(product.brand)?.slug)}
+                    key={product.id}
+                    aria-label={`${product.name}, from the ${product.brand} collection`}
+                  >
+                    <span className="podium-float">
+                      <WatchShowcase image={product.image} alt={product.name} fit={product.fit} size="mini" shape="arch" />
+                    </span>
+                    <span className="podium-name">{product.brand}</span>
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         )}

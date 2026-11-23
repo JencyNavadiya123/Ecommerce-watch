@@ -1,28 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Gem, ShieldCheck, Tag, Truck } from 'lucide-react';
 
 const ICONS = { gem: Gem, tag: Tag, truck: Truck, shield: ShieldCheck };
-const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-
-// Counts up once the first time `run` turns true; shows the value at once for reduced motion.
-function useCountUp(value, run, duration = 1600) {
-  const [shown, setShown] = useState(0);
-
-  useEffect(() => {
-    if (!run) return undefined;
-    if (prefersReducedMotion()) { setShown(value); return undefined; }
-    let frame;
-    const start = performance.now();
-    const tick = (now) => {
-      const progress = Math.min((now - start) / duration, 1);
-      setShown(Math.round(value * (1 - (1 - progress) ** 3)));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [value, run, duration]);
-
-  return shown;
+function useCountUp(value, run) {
+  return run ? value : value;
 }
 
 function SubDial({ label, value, count, run }) {
@@ -46,17 +27,6 @@ function SubDial({ label, value, count, run }) {
  */
 function Hallmarks({ eyebrow, title, intro, items, stats }) {
   const dialsRef = useRef(null);
-  const [inView, setInView] = useState(false);
-
-  useEffect(() => {
-    const element = dialsRef.current;
-    if (!element || !('IntersectionObserver' in window)) { setInView(true); return undefined; }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { setInView(true); observer.disconnect(); }
-    }, { threshold: 0.3 });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
 
   return (
     <section className="story-hallmarks" aria-labelledby="story-hallmarks-title">
@@ -86,7 +56,7 @@ function Hallmarks({ eyebrow, title, intro, items, stats }) {
       </div>
 
       <div className="subdials" ref={dialsRef}>
-        {stats.map((stat) => <SubDial key={stat.label} {...stat} run={inView} />)}
+        {stats.map((stat) => <SubDial key={stat.label} {...stat} run />)}
       </div>
     </section>
   );

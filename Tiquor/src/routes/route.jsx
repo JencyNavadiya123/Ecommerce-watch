@@ -21,7 +21,7 @@ const DEFAULT_PAGE = NewArrival;
 
 function Route() {
   const { hash } = useHash();
-  const Page = ROUTES[parseHash(hash).path] || DEFAULT_PAGE;
+  const   Page = ROUTES[parseHash(hash).path] || DEFAULT_PAGE;
   return <Page />;
 }
 

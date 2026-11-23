@@ -1,21 +1,30 @@
 import { useEffect, useState } from 'react';
-
-const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const NUMERALS = { 0: 'XII', 3: 'III', 6: 'VI', 9: 'IX' };
 const pad = (value) => String(value).padStart(2, '0');
 
-// A gold-on-navy watch dial showing the visitor's own time. The seconds hand ticks
-// once a second; with reduced motion it is hidden and the dial updates each minute.
+// A gold-on-navy watch dial showing the visitor's own time. The seconds hand sweeps
+// continuously; with reduced motion it rests and the dial updates each minute.
 function LiveDial({ caption }) {
   const [now, setNow] = useState(() => new Date());
-  const [reduced] = useState(prefersReducedMotion);
+  const [reduced] = useState(
+    () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+  );
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), reduced ? 30000 : 1000);
-    return () => clearInterval(timer);
+    if (reduced) {
+      const id = setInterval(() => setNow(new Date()), 60000);
+      return () => clearInterval(id);
+    }
+    let frame;
+    const tick = () => {
+      setNow(new Date());
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [reduced]);
 
-  const seconds = now.getSeconds();
+  const seconds = reduced ? now.getSeconds() : now.getSeconds() + now.getMilliseconds() / 1000;
   const minutes = now.getMinutes() + seconds / 60;
   const hours = (now.getHours() % 12) + minutes / 60;
 
