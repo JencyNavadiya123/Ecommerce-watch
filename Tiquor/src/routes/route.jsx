@@ -1,4 +1,4 @@
-import About from '../components/About';
+  import About from '../components/About';
 import Brands from '../components/Brands';
 import Category from '../components/Category';
 import Home from '../components/Home';
@@ -21,7 +21,7 @@ const DEFAULT_PAGE = NewArrival;
 
 function Route() {
   const { hash } = useHash();
-  const   Page = ROUTES[parseHash(hash).path] || DEFAULT_PAGE;
+  const    Page = ROUTES[parseHash(hash).path] || DEFAULT_PAGE;
   return <Page />;
 }
 

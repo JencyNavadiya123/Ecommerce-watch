@@ -22,16 +22,20 @@ function CommonLayout({ children }) {
     return () => observer.disconnect();
   }, []);
 
-  // One global scroll-reveal observer for every [data-reveal] element. Re-scans
-  // on route change so freshly mounted pages animate in too. Lightweight: each
-  // element is revealed once, then unobserved.
+  // One global scroll-reveal observer for every [data-reveal] element. It picks
+  // up elements present now AND any added later (e.g. product cards that render
+  // when the shopper filters), so nothing is ever left stuck at opacity 0.
+  // Each element is revealed once, then unobserved.
   useEffect(() => {
+    const revealAll = (nodes) => nodes.forEach((el) => el.classList.add('reveal-in'));
+    const pending = () => document.querySelectorAll('[data-reveal]:not(.reveal-in)');
+
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const elements = document.querySelectorAll('[data-reveal]:not(.reveal-in)');
     if (reduce || !('IntersectionObserver' in window)) {
-      elements.forEach((el) => el.classList.add('reveal-in'));
+      revealAll(pending());
       return undefined;
     }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -43,8 +47,23 @@ function CommonLayout({ children }) {
       },
       { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
     );
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    const observePending = () => pending().forEach((el) => observer.observe(el));
+    observePending();
+
+    // Re-scan when new [data-reveal] nodes are inserted (filtering, dynamic grids).
+    let frame = 0;
+    const mutations = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(observePending);
+    });
+    const root = document.querySelector('.page-main');
+    if (root) mutations.observe(root, { childList: true, subtree: true });
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      mutations.disconnect();
+    };
   }, [hash]);
 
   return (

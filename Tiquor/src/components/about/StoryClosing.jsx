@@ -60,22 +60,6 @@ function StoryClosing({ content }) {
               {content.secondaryCta} <ArrowUpRight size={15} strokeWidth={1.5} />
             </a>
           </div>
-
-          {moments.length > 0 && (
-            <nav className="story-moments" aria-label={content.momentsLabel}>
-              <p>{content.momentsLabel}</p>
-              <ul>
-                {moments.map((moment) => (
-                  <li key={moment.label}>
-                    <a href={moment.href}>
-                      <span>{moment.label}</span>
-                      <small>{moment.category}</small>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
         </div>
 
         {newest.length > 0 && (
@@ -101,6 +85,22 @@ function StoryClosing({ content }) {
               </div>
             </div>
           </div>
+        )}
+
+        {moments.length > 0 && (
+          <nav className="story-moments" aria-label={content.momentsLabel}>
+            <p>{content.momentsLabel}</p>
+            <ul>
+              {moments.map((moment) => (
+                <li key={moment.label}>
+                  <a href={moment.href}>
+                    <span>{moment.label}</span>
+                    <small>{moment.category}</small>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )}
       </div>
     </section>

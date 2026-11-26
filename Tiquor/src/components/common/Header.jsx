@@ -123,6 +123,14 @@ function Header() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [utilityPanel]);
 
+  // Lock background page scrolling while a full-height drawer/panel is open.
+  useEffect(() => {
+    if (!utilityPanel && !mobileOpen) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [utilityPanel, mobileOpen]);
+
   // Close the search results on outside click or Escape.
   useEffect(() => {
     if (!searchActive) return undefined;
@@ -259,7 +267,12 @@ function Header() {
                     <span><strong>{product.name}</strong><small>{product.brand} · {product.type}</small></span>
                     <b>{formatPrice(product.price)}</b>
                   </button>
-                )) : <p className="utility-empty">Your saved pieces will appear here.</p>}
+                )) : (
+                  <div className="utility-empty-state">
+                    <Heart size={30} strokeWidth={1.3} aria-hidden="true" />
+                    <p className="utility-empty">Your saved pieces will appear here.</p>
+                  </div>
+                )}
               </div>
             )}
 

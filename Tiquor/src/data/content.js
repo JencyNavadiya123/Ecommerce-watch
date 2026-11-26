@@ -132,7 +132,7 @@ export const NEW_ARRIVAL_CONTENT = {
     freshCount: 4,
     spotlightBadge: 'Just landed',
     emptyMessage: 'No watches match those filters.',
-    // Newest pieces shown per brand in the full listing.
+    // Newest pieces shown per brand in the listing.
     perBrand: 3,
   },
   // Home page preview: the newest pieces across all brands, then a link to the full listing.

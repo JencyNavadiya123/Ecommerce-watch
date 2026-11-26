@@ -20,7 +20,8 @@ const { showcase, shop, latest } = NEW_ARRIVAL_CONTENT;
 // The catalogue is listed newest first, so the first few products are the latest
 // arrivals across every brand. A product added to the top of the list appears here.
 const latestArrivals = products.slice(0, latest.count);
-// The full listing shows only each brand's newest pieces; brand pages show the whole collection.
+// The listing shows each brand's newest pieces (capped per brand); brand pages
+// show the whole collection.
 const newArrivals = takePerGroup(products, 'brand', shop.perBrand);
 const brandCounts = countBy(newArrivals, 'brand');
 const brandTabs = [
@@ -73,6 +74,7 @@ function NewArrival() {
   const { bag } = useShop();
   const location = useHash();
   const shopRef = useRef(null);
+  const brandTabsRef = useRef(null);
   const [filters, setFilters] = useState(() => filtersFromHash(location.hash) || DEFAULT_FILTERS);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
 
@@ -86,6 +88,24 @@ function NewArrival() {
       shopRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
     wasFullListing.current = isFullListing;
+  }, [isFullListing]);
+
+  // Let a plain vertical mouse wheel scroll the brand tabs sideways, so every
+  // brand is reachable on desktop (not just by touch swipe or shift-wheel).
+  useEffect(() => {
+    const el = brandTabsRef.current;
+    if (!el) return undefined;
+    const onWheel = (event) => {
+      if (event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      if (el.scrollWidth <= el.clientWidth) return;
+      const atStart = el.scrollLeft <= 0;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
+      if ((event.deltaY < 0 && atStart) || (event.deltaY > 0 && atEnd)) return;
+      event.preventDefault();
+      el.scrollLeft += event.deltaY;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
   }, [isFullListing]);
 
   // Menu links such as "#new?brand=timex" set the filters and scroll to the products.
@@ -109,6 +129,8 @@ function NewArrival() {
     () => sortProducts(filterProducts(newArrivals, filters), filters.sortBy),
     [filters],
   );
+  // The first match is featured as the large spotlight; the rest fill the grid
+  // below it as normal cards.
   const [spotlight, ...gridProducts] = visibleProducts;
 
   return (
@@ -151,7 +173,7 @@ function NewArrival() {
         {isFullListing ? (
           <>
             <div className="na-toolbar">
-              <div className="na-brand-tabs" role="group" aria-label="Shop new arrivals by brand">
+              <div className="na-brand-tabs" role="group" aria-label="Shop new arrivals by brand" ref={brandTabsRef}>
                 {brandTabs.map((tab) => (
                   <button
                     className={filters.brand === tab.id ? 'is-active' : ''}
