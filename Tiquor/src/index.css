@@ -3465,6 +3465,9 @@ html:focus-within {
 
 .ws {
   position: relative;
+  /* Trap the floating price/logo badges in the card's own stacking layer so
+     their animated transforms never ride over the sticky header on scroll. */
+  isolation: isolate;
 }
 
 .ws-frame {
