@@ -557,7 +557,14 @@ const productList = [
 ];
 
 // `image` may include its extension (e.g. 'photo.jpg'); without one, .png is assumed.
-const imagePath = (image) => `${SITE.productImagePath}/${/\.\w+$/.test(image) ? image : `${image}.png`}`;
+// Bundled products store a bare filename ('timex-blue'); admin-uploaded products
+// store a full URL ('http://localhost:5000/uploads/..') or an absolute path
+// ('/uploads/..'). Pass those through untouched; only bare names get the catalogue path.
+const imagePath = (image) => {
+  if (!image) return image;
+  if (/^https?:\/\//.test(image) || image.startsWith('/')) return image;
+  return `${SITE.productImagePath}/${/\.\w+$/.test(image) ? image : `${image}.png`}`;
+};
 
 // Turn a raw product (from the bundled list OR the PHP API) into the shape pages use.
 // Both sources carry the same fields, so the same decoration works for either.
@@ -583,14 +590,14 @@ const refreshBrands = () => {
   brands.splice(0, brands.length, ...next);
 };
 
-// Fetch the catalogue from the PHP API (VITE_API_URL) and swap it in. Called once
+// Fetch the catalogue from the REST API (VITE_API_URL) and swap it in. Called once
 // at startup from main.jsx. On any failure the bundled data stays, so the site
 // always renders — the database is an upgrade, never a hard dependency.
 export async function loadProductsFromApi() {
   const base = import.meta.env.VITE_API_URL;
   if (!base) return; // No API configured — keep the bundled data.
   try {
-    const res = await fetch(`${base}/products.php`);
+    const res = await fetch(`${base}/products`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const rows = await res.json();
     if (!Array.isArray(rows) || rows.length === 0) throw new Error('empty response');

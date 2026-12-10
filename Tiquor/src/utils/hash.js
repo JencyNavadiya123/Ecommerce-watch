@@ -7,6 +7,13 @@ export const SHIPPING_PATH = '#shipping';
 export const CARE_PATH = '#care';
 export const WARRANTY_PATH = '#warranty';
 export const CONTACT_PATH = '#contact';
+// Account: sign in / register (components/Account.jsx).
+export const LOGIN_PATH = '#login';
+// Admin control panel (admin/AdminPanel.jsx) — admin role only.
+export const ADMIN_PATH = '#admin';
+// Checkout + order history (components/Checkout.jsx, Orders.jsx).
+export const CHECKOUT_PATH = '#checkout';
+export const ORDERS_PATH = '#orders';
 
 export const parseHash = (hash = window.location.hash) => {
   const [path, query = ''] = hash.split('?');

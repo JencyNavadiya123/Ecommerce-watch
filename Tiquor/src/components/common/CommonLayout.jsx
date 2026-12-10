@@ -3,10 +3,22 @@ import Announcement from './Announcement';
 import Header from './Header';
 import Footer from './Footer';
 import { useHash } from '../../hooks/useHash';
+import { useAuth } from '../../context/AuthContext';
+import { api } from '../../utils/api';
+import { ADMIN_PATH, LOGIN_PATH, parseHash } from '../../utils/hash';
 
 function CommonLayout({ children }) {
   const topbarRef = useRef(null);
   const { hash } = useHash();
+  const { user, loading } = useAuth();
+
+  // The account page is full-screen (no header / footer): it shows on the
+  // #login route, or whenever the login gate is active (API on, not signed in).
+  const path = parseHash(hash).path;
+  const onLoginRoute = path === LOGIN_PATH;
+  const onAdminRoute = path === ADMIN_PATH;
+  const gated = api.enabled && (loading || !user);
+  const bareChrome = onLoginRoute || onAdminRoute || gated;
 
   // Publish the sticky topbar's live height as --topbar-h so in-page sticky
   // toolbars can pin just below it (stays correct across breakpoints and resize).
@@ -65,6 +77,15 @@ function CommonLayout({ children }) {
       mutations.disconnect();
     };
   }, [hash]);
+
+  // Account / login gate: render the page alone, without the store chrome.
+  if (bareChrome) {
+    return (
+      <div className="app-shell app-shell--bare">
+        <main className="page-main" key={hash}>{children}</main>
+      </div>
+    );
+  }
 
   return (
     <div className="app-shell">

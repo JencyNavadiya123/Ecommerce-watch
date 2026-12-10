@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, Heart, Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { ChevronDown, Heart, LogOut, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import logo from '../../assets/logo/tiquor-logo.svg';
 import { SITE } from '../../config/site';
 import { useShop } from '../../context/ShopContext';
+import { useAuth } from '../../context/AuthContext';
+import { ADMIN_PATH, CHECKOUT_PATH, LOGIN_PATH, ORDERS_PATH } from '../../utils/hash';
 import { MENU_GROUPS as menuGroups, PRIMARY_LINK, SECONDARY_LINK } from '../../data/navigation';
 import { products } from '../../data/products';
 import { formatPrice } from '../../utils/price';
@@ -20,6 +22,7 @@ const HOVER_CLICK_GRACE = 500;
 
 function Header() {
   const { bag, wishlist, removeFromBag } = useShop();
+  const { user, isAdmin, logout } = useAuth();
   const [activeMenu, setActiveMenu] = useState(null);
   // The last opened menu stays rendered (hidden) so the panel can animate out.
   const [renderedMenu, setRenderedMenu] = useState(null);
@@ -232,6 +235,8 @@ function Header() {
                 </div>
               )}
             </div>
+            <a className="icon-button account-action" href={isAdmin ? ADMIN_PATH : LOGIN_PATH} onClick={closeMenus} aria-label={user ? `Account: ${user.fullName}` : 'Sign in'} title={user ? (isAdmin ? 'Admin panel' : user.fullName) : 'Sign in'}><User size={19} strokeWidth={1.5} />{user && <span className="account-dot" aria-hidden="true" />}</a>
+            {user && <button className="icon-button account-action" type="button" aria-label="Sign out" title="Sign out" onClick={() => { closeMenus(); logout(); }}><LogOut size={19} strokeWidth={1.5} /></button>}
             <button className="icon-button optional-action" type="button" aria-label={`Wishlist, ${wishlist.length} saved`} onClick={() => openUtilityPanel('wishlist')}><Heart size={19} strokeWidth={1.5} /><span>{wishlist.length > 0 ? wishlist.length : ''}</span></button>
             <button className="icon-button bag-action" type="button" aria-label={`Shopping bag, ${bag.length} items`} onClick={() => openUtilityPanel('bag')}><ShoppingBag size={19} strokeWidth={1.5} /><span>{bag.length}</span></button>
           </div>
@@ -291,8 +296,8 @@ function Header() {
                       <span>Subtotal</span>
                       <strong>{formatPrice(bagSubtotal)}</strong>
                     </div>
-                    <a className="gold-button utility-checkout" href="#new" onClick={closeMenus}>
-                      <span>Continue shopping</span>
+                    <a className="gold-button utility-checkout" href={CHECKOUT_PATH} onClick={closeMenus}>
+                      <span>Proceed to checkout</span>
                       <b aria-hidden="true">→</b>
                     </a>
                   </div>
@@ -364,6 +369,29 @@ function Header() {
                 <ShoppingBag size={18} strokeWidth={1.5} aria-hidden="true" />
                 Shopping bag{bag.length > 0 ? ` (${bag.length})` : ''}
               </button>
+              {user ? (
+                <>
+                  <a href={isAdmin ? ADMIN_PATH : LOGIN_PATH} onClick={closeMenus}>
+                    <User size={18} strokeWidth={1.5} aria-hidden="true" />
+                    {isAdmin ? 'Admin panel' : 'My account'}
+                  </a>
+                  {!isAdmin && (
+                    <a href={ORDERS_PATH} onClick={closeMenus}>
+                      <ShoppingBag size={18} strokeWidth={1.5} aria-hidden="true" />
+                      My orders
+                    </a>
+                  )}
+                  <button type="button" onClick={() => { closeMenus(); logout(); }}>
+                    <LogOut size={18} strokeWidth={1.5} aria-hidden="true" />
+                    Sign out
+                  </button>
+                </>
+              ) : (
+                <a href={LOGIN_PATH} onClick={closeMenus}>
+                  <User size={18} strokeWidth={1.5} aria-hidden="true" />
+                  Sign in
+                </a>
+              )}
             </div>
           </aside>
         </div>
