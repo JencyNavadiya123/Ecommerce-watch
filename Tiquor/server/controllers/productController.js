@@ -1,4 +1,5 @@
 import Product from '../models/Product.js';
+import Category from '../models/Category.js';
 import { asyncHandler } from '../middleware/error.js';
 
 // Shape a DB product like the objects in src/data/products.js so the React
@@ -20,6 +21,11 @@ function toPublic(p) {
     slug: p.slug,
     ratingAverage: p.ratingAverage,
     ratingCount: p.ratingCount,
+    // Category is populated to { name, slug } so the storefront can group
+    // products into collections. Null when the product has no category.
+    category: p.category && p.category.slug
+      ? { _id: p.category._id, name: p.category.name, slug: p.category.slug }
+      : (p.category || null),
     ...(p.credit ? { credit: p.credit } : {}),
   };
 }
@@ -28,12 +34,20 @@ function toPublic(p) {
 // Supports ?brand= &gender= &search= &min= &max= &featured= &newArrival=
 //          &sort=newest|price-asc|price-desc &page= &limit= &slug=
 export const listProducts = asyncHandler(async (req, res) => {
-  const { brand, gender, search, min, max, featured, newArrival, slug, sort } = req.query;
+  const { brand, gender, search, min, max, featured, newArrival, slug, sort, category } = req.query;
 
   const filter = { status: 'published' };
   if (brand) filter.brand = brand;
   if (gender) filter.gender = gender;
   if (slug) filter.slug = slug;
+  // Filter by category id, or by slug (resolved to its id).
+  if (category) {
+    if (/^[0-9a-fA-F]{24}$/.test(category)) filter.category = category;
+    else {
+      const cat = await Category.findOne({ slug: category }).select('_id').lean();
+      filter.category = cat ? cat._id : null; // unknown slug → no matches
+    }
+  }
   if (featured === 'true') filter.featured = true;
   if (newArrival === 'true') filter.newArrival = true;
   if (min || max) {
@@ -55,7 +69,7 @@ export const listProducts = asyncHandler(async (req, res) => {
   const page = Number(req.query.page) || 0;
   const limit = Number(req.query.limit) || 0;
 
-  let query = Product.find(filter).sort(sortBy);
+  let query = Product.find(filter).sort(sortBy).populate('category', 'name slug');
   if (page && limit) query = query.skip((page - 1) * limit).limit(limit);
 
   const [items, total] = await Promise.all([query.lean(), Product.countDocuments(filter)]);
@@ -68,14 +82,14 @@ export const listProducts = asyncHandler(async (req, res) => {
 
 // GET /api/products/slug/:slug
 export const getProductBySlug = asyncHandler(async (req, res) => {
-  const p = await Product.findOne({ slug: req.params.slug, status: 'published' }).lean();
+  const p = await Product.findOne({ slug: req.params.slug, status: 'published' }).populate('category', 'name slug').lean();
   if (!p) return res.status(404).json({ message: 'Product not found' });
   res.json(toPublic(p));
 });
 
 // GET /api/products/:id
 export const getProductById = asyncHandler(async (req, res) => {
-  const p = await Product.findById(req.params.id).lean();
+  const p = await Product.findById(req.params.id).populate('category', 'name slug').lean();
   if (!p) return res.status(404).json({ message: 'Product not found' });
   res.json(toPublic(p));
 });

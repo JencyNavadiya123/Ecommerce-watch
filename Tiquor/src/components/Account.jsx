@@ -28,11 +28,15 @@ const goldLast = (text) => {
 // screen: a live watch dial and brand panel on the left, the form on the right.
 function Account() {
   const { user, loading, login, register, logout, isAdmin } = useAuth();
-  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [mode, setMode] = useState('login'); // 'login' | 'register' | 'forgot' | 'reset'
   const [form, setForm] = useState({ identifier: '', fullName: '', email: '', phone: '', password: '' });
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
   useEffect(() => { window.scrollTo({ top: 0 }); }, []);
 
@@ -76,6 +80,61 @@ function Account() {
       }
       // Admins go to the control panel; customers go into the store.
       window.location.hash = who?.role === 'admin' ? ADMIN_PATH : SHOP_PATH;
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const requestPasswordReset = async (event) => {
+    event.preventDefault();
+    const email = recoveryEmail.trim();
+    if (!emailRe.test(email)) {
+      setError('Enter a valid email address.');
+      return;
+    }
+
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      const result = await api.post('/auth/forgot-password', { email });
+      if (result.resetToken) {
+        setResetToken(result.resetToken);
+        setMode('reset');
+        setNotice('Reset request created. Choose a new password to continue.');
+      } else {
+        setNotice('If this email belongs to an account, contact the store administrator for a reset token. Email delivery is not configured.');
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const completePasswordReset = async (event) => {
+    event.preventDefault();
+    if (!resetToken.trim() || newPassword.length < 6) {
+      setError('Enter your reset token and a password of at least 6 characters.');
+      return;
+    }
+
+    setError('');
+    setNotice('');
+    setBusy(true);
+    try {
+      const result = await api.post('/auth/reset-password', {
+        token: resetToken.trim(),
+        password: newPassword,
+      });
+      setForm((current) => ({ ...current, identifier: recoveryEmail.trim(), password: '' }));
+      setNewPassword('');
+      setResetToken('');
+      setShowPassword(false);
+      setMode('login');
+      setNotice(result.message || 'Password has been reset. You can now log in.');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -151,111 +210,232 @@ function Account() {
   }
 
   const isLogin = mode === 'login';
+  const isRegister = mode === 'register';
+  const isForgot = mode === 'forgot';
+  const isReset = mode === 'reset';
+  const isRecovery = isForgot || isReset;
+  const title = isLogin ? 'Sign in' : isRegister ? 'Create account' : isForgot ? 'Forgot password' : 'Reset password';
+  const clearRecovery = () => {
+    setMode('login');
+    setError('');
+    setNotice('');
+  };
 
   return (
     <section className="bh auth-page" aria-labelledby="auth-title">
       <div className="auth-shell">
         {aside(
-          isLogin ? 'Step inside the house' : 'Begin your collection',
+          isLogin || isForgot || isReset ? 'Step inside the house' : 'Begin your collection',
           SITE.tagline
         )}
 
         <div className="auth-card">
-          <p className="eyebrow auth-rule">{isLogin ? 'Account' : 'New account'}</p>
-          <h1 id="auth-title">{goldLast(isLogin ? 'Sign in' : 'Create account')}</h1>
+          <p className="eyebrow auth-rule">{isRecovery ? 'Account recovery' : isLogin ? 'Account' : 'New account'}</p>
+          <h1 id="auth-title">{goldLast(title)}</h1>
           <p className="auth-lede">
             {isLogin
               ? 'Access your orders, wishlist and the inner circle.'
-              : 'Save your wishlist and track every order.'}
+              : isRegister
+                ? 'Save your wishlist and track every order.'
+                : isForgot
+                  ? 'Enter the email address associated with your account.'
+                  : 'Use your reset token to choose a new password.'}
           </p>
 
-          <div className="auth-tabs" role="tablist" aria-label="Sign in or register" data-mode={mode}>
-            <span className="auth-tab-indicator" aria-hidden="true" />
-            <button type="button" role="tab" aria-selected={isLogin} className={isLogin ? 'is-active' : ''} onClick={() => { setMode('login'); setError(''); setShowPassword(false); }}><UserIcon size={15} strokeWidth={1.8} />Sign in</button>
-            <button type="button" role="tab" aria-selected={!isLogin} className={!isLogin ? 'is-active' : ''} onClick={() => { setMode('register'); setError(''); setShowPassword(false); }}><UserPlus size={15} strokeWidth={1.8} />Register</button>
-          </div>
-
-          <form className="auth-form" onSubmit={submit} noValidate>
-            {!isLogin && (
-              <>
+          {isRecovery ? (
+            <form
+              className="auth-form"
+              onSubmit={isForgot ? requestPasswordReset : completePasswordReset}
+              noValidate
+            >
+              {isForgot ? (
                 <label className="auth-field">
-                  <span><UserIcon size={13} strokeWidth={1.9} />Full name</span>
-                  <div className={`auth-input${cls(form.fullName.length > 0, nameOk)}`}>
-                    <UserIcon size={16} strokeWidth={1.6} />
-                    <input value={form.fullName} onChange={update('fullName')} autoComplete="name" required placeholder="Your name" />
-                    {form.fullName.length > 0 && nameOk && <Check className="auth-ok" size={16} strokeWidth={2} aria-hidden="true" />}
+                  <span><Mail size={13} strokeWidth={1.9} />Email</span>
+                  <div className={`auth-input${cls(recoveryEmail.length > 0, emailRe.test(recoveryEmail.trim()))}`}>
+                    <Mail size={16} strokeWidth={1.6} />
+                    <input
+                      type="email"
+                      value={recoveryEmail}
+                      onChange={(event) => setRecoveryEmail(event.target.value)}
+                      autoComplete="email"
+                      required
+                      placeholder="you@email.com"
+                    />
                   </div>
                 </label>
-                <label className="auth-field">
-                  <span><Phone size={13} strokeWidth={1.9} />Phone <small>(optional)</small></span>
-                  <div className="auth-input"><Phone size={16} strokeWidth={1.6} /><input value={form.phone} onChange={update('phone')} autoComplete="tel" placeholder="Mobile number" /></div>
-                </label>
-              </>
-            )}
-
-            {isLogin ? (
-              <label className="auth-field">
-                <span><Mail size={13} strokeWidth={1.9} />Email or username</span>
-                <div className={`auth-input${cls(form.identifier.length > 0, idOk)}`}>
-                  <Mail size={16} strokeWidth={1.6} />
-                  <input value={form.identifier} onChange={update('identifier')} autoComplete="username" required placeholder="you@email.com" />
-                  {form.identifier.length > 0 && idOk && <Check className="auth-ok" size={16} strokeWidth={2} aria-hidden="true" />}
-                </div>
-              </label>
-            ) : (
-              <label className="auth-field">
-                <span><Mail size={13} strokeWidth={1.9} />Email</span>
-                <div className={`auth-input${cls(form.email.length > 0, emailOk)}`}>
-                  <Mail size={16} strokeWidth={1.6} />
-                  <input type="email" value={form.email} onChange={update('email')} autoComplete="email" required placeholder="you@email.com" />
-                  {form.email.length > 0 && emailOk && <Check className="auth-ok" size={16} strokeWidth={2} aria-hidden="true" />}
-                </div>
-              </label>
-            )}
-
-            <label className="auth-field">
-              <span><Lock size={13} strokeWidth={1.9} />Password</span>
-              <div className={`auth-input${cls(form.password.length > 0, pwOk)}`}>
-                <Lock size={16} strokeWidth={1.6} />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={form.password}
-                  onChange={update('password')}
-                  autoComplete={isLogin ? 'current-password' : 'new-password'}
-                  required
-                  minLength={6}
-                  placeholder="••••••••"
-                />
-                <button
-                  type="button"
-                  className="auth-eye"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword((s) => !s)}
-                >
-                  <span className="auth-eye-tip" aria-hidden="true">{showPassword ? 'Hide Password' : 'Show Password'}</span>
-                  {showPassword ? <EyeOff size={16} strokeWidth={1.7} /> : <Eye size={16} strokeWidth={1.7} />}
-                </button>
-              </div>
-              {!isLogin && form.password.length > 0 && !pwOk && (
-                <small className="auth-hint">Use at least 6 characters.</small>
+              ) : (
+                <>
+                  <label className="auth-field">
+                    <span><Lock size={13} strokeWidth={1.9} />Reset token</span>
+                    <div className={`auth-input${cls(resetToken.length > 0, resetToken.trim().length > 0)}`}>
+                      <Lock size={16} strokeWidth={1.6} />
+                      <input
+                        value={resetToken}
+                        onChange={(event) => setResetToken(event.target.value)}
+                        autoComplete="one-time-code"
+                        required
+                        placeholder="Paste your reset token"
+                      />
+                    </div>
+                  </label>
+                  <label className="auth-field">
+                    <span><Lock size={13} strokeWidth={1.9} />New password</span>
+                    <div className={`auth-input${cls(newPassword.length > 0, newPassword.length >= 6)}`}>
+                      <Lock size={16} strokeWidth={1.6} />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={newPassword}
+                        onChange={(event) => setNewPassword(event.target.value)}
+                        autoComplete="new-password"
+                        required
+                        minLength={6}
+                        placeholder="At least 6 characters"
+                      />
+                      <button
+                        type="button"
+                        className="auth-eye"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
+                        onClick={() => setShowPassword((shown) => !shown)}
+                      >
+                        <span className="auth-eye-tip" aria-hidden="true">{showPassword ? 'Hide Password' : 'Show Password'}</span>
+                        {showPassword ? <EyeOff size={16} strokeWidth={1.7} /> : <Eye size={16} strokeWidth={1.7} />}
+                      </button>
+                    </div>
+                    {newPassword.length > 0 && newPassword.length < 6 && (
+                      <small className="auth-hint">Use at least 6 characters.</small>
+                    )}
+                  </label>
+                </>
               )}
-            </label>
 
-            {error && <p className="auth-error" role="alert">{error}</p>}
+              {error && <p className="auth-error" role="alert">{error}</p>}
+              {notice && <p className="auth-notice" role="status">{notice}</p>}
 
-            <button className="gold-button auth-submit" type="submit" disabled={busy}>
-              <span>{busy ? 'Please wait…' : isLogin ? 'Sign in' : 'Create account'}</span>
-              <b aria-hidden="true">→</b>
-            </button>
-          </form>
+              <button className="gold-button auth-submit" type="submit" disabled={busy}>
+                <span>{busy ? 'Please wait…' : isForgot ? 'Send reset request' : 'Reset password'}</span>
+                <b aria-hidden="true">→</b>
+              </button>
+            </form>
+          ) : (
+            <>
+              <div className="auth-tabs" role="tablist" aria-label="Sign in or register" data-mode={mode}>
+                <span className="auth-tab-indicator" aria-hidden="true" />
+                <button type="button" role="tab" aria-selected={isLogin} className={isLogin ? 'is-active' : ''} onClick={() => { setMode('login'); setError(''); setNotice(''); setShowPassword(false); }}><UserIcon size={15} strokeWidth={1.8} />Sign in</button>
+                <button type="button" role="tab" aria-selected={isRegister} className={isRegister ? 'is-active' : ''} onClick={() => { setMode('register'); setError(''); setNotice(''); setShowPassword(false); }}><UserPlus size={15} strokeWidth={1.8} />Register</button>
+              </div>
 
-          <p className="auth-switch">
-            {isLogin ? "New to the house? " : 'Already have an account? '}
-            <button type="button" onClick={() => { setMode(isLogin ? 'register' : 'login'); setError(''); }}>
-              {isLogin ? 'Create an account' : 'Sign in'}
-            </button>
-          </p>
+              <form className="auth-form" onSubmit={submit} noValidate>
+                {isRegister && (
+                  <>
+                    <label className="auth-field">
+                      <span><UserIcon size={13} strokeWidth={1.9} />Full name</span>
+                      <div className={`auth-input${cls(form.fullName.length > 0, nameOk)}`}>
+                        <UserIcon size={16} strokeWidth={1.6} />
+                        <input value={form.fullName} onChange={update('fullName')} autoComplete="name" required placeholder="Your name" />
+                        {form.fullName.length > 0 && nameOk && <Check className="auth-ok" size={16} strokeWidth={2} aria-hidden="true" />}
+                      </div>
+                    </label>
+                    <label className="auth-field">
+                      <span><Phone size={13} strokeWidth={1.9} />Phone <small>(optional)</small></span>
+                      <div className="auth-input"><Phone size={16} strokeWidth={1.6} /><input value={form.phone} onChange={update('phone')} autoComplete="tel" placeholder="Mobile number" /></div>
+                    </label>
+                  </>
+                )}
+
+                {isLogin ? (
+                  <label className="auth-field">
+                    <span><Mail size={13} strokeWidth={1.9} />Email or username</span>
+                    <div className={`auth-input${cls(form.identifier.length > 0, idOk)}`}>
+                      <Mail size={16} strokeWidth={1.6} />
+                      <input value={form.identifier} onChange={update('identifier')} autoComplete="username" required placeholder="you@email.com" />
+                      {form.identifier.length > 0 && idOk && <Check className="auth-ok" size={16} strokeWidth={2} aria-hidden="true" />}
+                    </div>
+                  </label>
+                ) : (
+                  <label className="auth-field">
+                    <span><Mail size={13} strokeWidth={1.9} />Email</span>
+                    <div className={`auth-input${cls(form.email.length > 0, emailOk)}`}>
+                      <Mail size={16} strokeWidth={1.6} />
+                      <input type="email" value={form.email} onChange={update('email')} autoComplete="email" required placeholder="you@email.com" />
+                      {form.email.length > 0 && emailOk && <Check className="auth-ok" size={16} strokeWidth={2} aria-hidden="true" />}
+                    </div>
+                  </label>
+                )}
+
+                <label className="auth-field">
+                  <span><Lock size={13} strokeWidth={1.9} />Password</span>
+                  <div className={`auth-input${cls(form.password.length > 0, pwOk)}`}>
+                    <Lock size={16} strokeWidth={1.6} />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={form.password}
+                      onChange={update('password')}
+                      autoComplete={isLogin ? 'current-password' : 'new-password'}
+                      required
+                      minLength={6}
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      className="auth-eye"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword((s) => !s)}
+                    >
+                      <span className="auth-eye-tip" aria-hidden="true">{showPassword ? 'Hide Password' : 'Show Password'}</span>
+                      {showPassword ? <EyeOff size={16} strokeWidth={1.7} /> : <Eye size={16} strokeWidth={1.7} />}
+                    </button>
+                  </div>
+                  {isRegister && form.password.length > 0 && !pwOk && (
+                    <small className="auth-hint">Use at least 6 characters.</small>
+                  )}
+                </label>
+
+                {error && <p className="auth-error" role="alert">{error}</p>}
+                {notice && <p className="auth-notice" role="status">{notice}</p>}
+
+                <button className="gold-button auth-submit" type="submit" disabled={busy}>
+                  <span>{busy ? 'Please wait…' : isLogin ? 'Sign in' : 'Create account'}</span>
+                  <b aria-hidden="true">→</b>
+                </button>
+              </form>
+
+              <p className="auth-switch">
+                {isLogin ? "New to the house? " : 'Already have an account? '}
+                <button type="button" onClick={() => { setMode(isLogin ? 'register' : 'login'); setError(''); setNotice(''); }}>
+                  {isLogin ? 'Create an account' : 'Sign in'}
+                </button>
+              </p>
+              {isLogin && (
+                <p className="auth-forgot">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRecoveryEmail(emailRe.test(form.identifier.trim()) ? form.identifier.trim() : '');
+                      setMode('forgot');
+                      setError('');
+                      setNotice('');
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                </p>
+              )}
+            </>
+          )}
+
+          {isRecovery && (
+            <p className="auth-switch auth-recovery-switch">
+              {isForgot && (
+                <button type="button" onClick={() => { setMode('reset'); setError(''); setNotice(''); }}>
+                  I have a reset token
+                </button>
+              )}
+              {isForgot && <span aria-hidden="true"> · </span>}
+              <button type="button" onClick={clearRecovery}>Back to sign in</button>
+            </p>
+          )}
         </div>
       </div>
     </section>

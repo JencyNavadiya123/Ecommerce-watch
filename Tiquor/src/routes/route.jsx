@@ -1,6 +1,7 @@
   import About from '../components/About';
 import Brands from '../components/Brands';
 import Category from '../components/Category';
+import Collection from '../components/Collection';
 import Home from '../components/Home';
 import NewArrival from '../components/NewArrival';
 import { useHash } from '../hooks/useHash';
@@ -12,13 +13,14 @@ import Checkout from '../components/Checkout';
 import MyOrders from '../components/MyOrders';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../utils/api';
-import { ABOUT_PATH, ADMIN_PATH, BRANDS_PATH, CATEGORY_PATH, CHECKOUT_PATH, LOGIN_PATH, ORDERS_PATH, parseHash } from '../utils/hash';
+import { ABOUT_PATH, ADMIN_PATH, BRANDS_PATH, CATEGORY_PATH, CHECKOUT_PATH, COLLECTION_PATH, LOGIN_PATH, ORDERS_PATH, parseHash } from '../utils/hash';
 
 // Hash path -> page. Anything not listed falls back to DEFAULT_PAGE.
 const ROUTES = {
   '#home': Home,
   [BRANDS_PATH]: Brands,
   [CATEGORY_PATH]: Category,
+  [COLLECTION_PATH]: Collection,
   [ABOUT_PATH]: About,
   [LOGIN_PATH]: Account,
   [ADMIN_PATH]: AdminPanel,

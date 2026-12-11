@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Package } from 'lucide-react';
+import { Package, Star } from 'lucide-react';
 import { api } from '../utils/api';
 import { formatPrice } from '../utils/price';
 import { SHOP_PATH } from '../utils/hash';
+import ReviewModal from './product/ReviewModal';
 
 const STATUS_STEP = { pending: 1, processing: 2, shipped: 3, delivered: 4, cancelled: 0 };
 
 function MyOrders() {
   const [orders, setOrders] = useState(null);
   const [err, setErr] = useState('');
+  const [reviewItem, setReviewItem] = useState(null);
+  const [reviewed, setReviewed] = useState({}); // product id -> true once submitted this session
   useEffect(() => {
     window.scrollTo({ top: 0 });
     api.get('/orders/my-orders').then(setOrders).catch((e) => setErr(e.message));
@@ -42,6 +45,13 @@ function MyOrders() {
                   <div className="mo-item" key={idx}>
                     {i.image && <span className="co-thumb" style={{ backgroundImage: `url("${/^https?:|^\//.test(i.image) ? i.image : `/images/products/${i.image}`}")` }} aria-hidden="true" />}
                     <span>{i.brand} {i.name}<small>Qty {i.quantity} · {formatPrice(i.price)}</small></span>
+                    {i.product && o.orderStatus !== 'cancelled' && (
+                      reviewed[i.product]
+                        ? <span className="mo-reviewed"><Star size={14} className="pr-star-fill" /> Review sent</span>
+                        : <button className="mo-review-btn" type="button" onClick={() => setReviewItem(i)}>
+                            <Star size={14} /> Write a review
+                          </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -59,6 +69,13 @@ function MyOrders() {
             </article>
           ))}
         </div>
+      )}
+      {reviewItem && (
+        <ReviewModal
+          item={reviewItem}
+          onClose={() => setReviewItem(null)}
+          onSubmitted={() => setReviewed((r) => ({ ...r, [reviewItem.product]: true }))}
+        />
       )}
     </section>
   );

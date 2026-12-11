@@ -15,6 +15,7 @@ import SelectField from './common/SelectField';
 import ProductCard from './product/ProductCard';
 import ProductSpotlight from './product/ProductSpotlight';
 import QuickView from './product/QuickView';
+import CollectionShowcase from './collection/CollectionShowcase';
 
 const { showcase, shop, latest } = NEW_ARRIVAL_CONTENT;
 // The catalogue is listed newest first, so the first few products are the latest
@@ -236,6 +237,8 @@ function NewArrival() {
           </>
         )}
       </section>
+
+      {!isFullListing && <CollectionShowcase />}
 
       {quickViewProduct && (
         <QuickView product={quickViewProduct} label="New arrival" onClose={() => setQuickViewProduct(null)} />

@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
+import Cart from '../models/Cart.js';
 import { asyncHandler } from '../middleware/error.js';
 
 // GET /api/admin/dashboard
@@ -47,16 +48,22 @@ export const dashboard = asyncHandler(async (req, res) => {
 
 // GET /api/admin/customers
 export const listCustomers = asyncHandler(async (req, res) => {
-  const customers = await User.find({ role: 'customer' }).sort({ createdAt: -1 });
-  res.json(customers);
+  const customers = await User.find({ role: 'customer' }).sort({ createdAt: -1 }).lean();
+  // Attach each customer's wishlist (liked products) count from their cart doc.
+  const carts = await Cart.find({}, 'user wishlist').lean();
+  const countByUser = Object.fromEntries(carts.map((c) => [String(c.user), (c.wishlist || []).length]));
+  res.json(customers.map((c) => ({ ...c, wishlistCount: countByUser[String(c._id)] || 0 })));
 });
 
-// GET /api/admin/customers/:id  (profile + their orders)
+// GET /api/admin/customers/:id  (profile + their orders + liked products)
 export const getCustomer = asyncHandler(async (req, res) => {
   const customer = await User.findById(req.params.id);
   if (!customer) return res.status(404).json({ message: 'Customer not found' });
-  const orders = await Order.find({ user: customer._id }).sort({ createdAt: -1 });
-  res.json({ customer, orders });
+  const [orders, cart] = await Promise.all([
+    Order.find({ user: customer._id }).sort({ createdAt: -1 }),
+    Cart.findOne({ user: customer._id }).populate('wishlist', 'name brand price image slug'),
+  ]);
+  res.json({ customer, orders, wishlist: cart?.wishlist || [] });
 });
 
 // PUT /api/admin/customers/:id/status  { status: active|disabled }

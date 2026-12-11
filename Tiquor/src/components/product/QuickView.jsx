@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { ShoppingBag, X } from 'lucide-react';
 import { useShop } from '../../context/ShopContext';
 import PriceTag from './PriceTag';
-import ProductShowcase from '../showcase/ProductShowcase';
+import ProductViewer3D from './ProductViewer3D';
+import ProductReviews from './ProductReviews';
 
 function QuickView({ product, label, onClose }) {
   const { addToBag } = useShop();
@@ -46,7 +47,7 @@ function QuickView({ product, label, onClose }) {
           <X size={21} strokeWidth={1.5} />
         </button>
         <div className="quick-view-image">
-          <ProductShowcase product={product} size="feature" shape="arch" />
+          <ProductViewer3D image={product.image} alt={`${product.brand} ${product.name}`} />
         </div>
         <div className="quick-view-content">
           <p className="eyebrow">{product.brand}{label && ` · ${label}`}</p>
@@ -64,6 +65,7 @@ function QuickView({ product, label, onClose }) {
               {' '}via Wikimedia Commons
             </p>
           )}
+          {product._id && <ProductReviews productId={product._id} />}
         </div>
       </section>
     </div>

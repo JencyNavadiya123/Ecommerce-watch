@@ -34,3 +34,8 @@ export const brandLink = (slug) => buildLink(BRANDS_PATH, slug ? { brand: slug }
 // categoryLink('chronographs') -> "#watches?category=chronographs"
 export const CATEGORY_PATH = '#watches';
 export const categoryLink = (slug) => buildLink(CATEGORY_PATH, { category: slug });
+
+// Dynamic, admin-managed collections (backed by MongoDB categories).
+// collectionLink('wedding') -> "#collection?slug=wedding"; collectionLink() -> "#collection"
+export const COLLECTION_PATH = '#collection';
+export const collectionLink = (slug) => buildLink(COLLECTION_PATH, slug ? { slug } : {});
