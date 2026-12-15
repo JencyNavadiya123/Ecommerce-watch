@@ -277,7 +277,7 @@ export const SERVICE_PAGES = [
         cardEyebrow: 'Client care',
         cardTitleLead: 'A real person,',
         cardTitleAccent: 'every time.',
-        cardNote: 'Nothing you type here is stored on this site. Your message goes from your own email app straight to us.',
+        cardNote: 'Messages sent here are saved in our support inbox so our team can follow up.',
         // Form on the right.
         formTitle: 'Send us a message',
         formIntro: `Tell us a little about what you need. We reply ${SERVICE.replyTime}.`,

@@ -11103,6 +11103,228 @@ main > * > .brand-section:nth-child(4) {
 .rv-close { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; display: inline-grid; place-items: center; border: 1px solid rgba(16,27,61,0.12); border-radius: 10px; background: #fff; color: var(--navy); cursor: pointer; }
 .rv-close:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
 .rv-title { margin: 4px 0 18px; font-size: 22px; color: var(--navy); }
+
+/* Quick view: give the product and its details room to breathe on desktop,
+   then keep the image and purchase actions compact on smaller screens. */
+.quick-view-modal {
+  width: min(100%, 1040px);
+  max-height: calc(100dvh - 48px);
+  min-height: min(600px, calc(100dvh - 48px));
+  grid-template-columns: minmax(0, 1.08fr) minmax(390px, 0.92fr);
+  border-radius: 20px;
+}
+
+.quick-view-image {
+  min-height: 0;
+  padding: 36px;
+}
+
+.quick-view-image .pv-stage {
+  width: min(100%, 460px);
+}
+
+.quick-view-image .pv {
+  height: auto;
+  min-height: 0;
+  align-self: center;
+}
+
+.quick-view-image .pv-img {
+  width: 92%;
+  height: 92%;
+}
+
+.quick-view-image .pv-controls {
+  top: 14px;
+  right: 14px;
+  flex-direction: row;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid rgba(16, 27, 61, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px -16px rgba(16, 27, 61, 0.6);
+}
+
+.quick-view-image .pv-btn {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.quick-view-content {
+  min-width: 0;
+  max-height: calc(100dvh - 48px);
+  padding: 50px clamp(36px, 4vw, 58px) 36px;
+  scrollbar-color: rgba(16, 27, 61, 0.24) transparent;
+  scrollbar-width: thin;
+}
+
+.quick-view-content h2 {
+  font-size: clamp(34px, 3.1vw, 42px);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.quick-view-copy {
+  line-height: 1.65;
+}
+
+.quick-view-content .gold-button {
+  min-height: 52px;
+}
+
+.quick-view-content .pr {
+  margin-top: 24px;
+  padding-top: 20px;
+}
+
+@media (max-width: 1000px) {
+  .quick-view-modal {
+    display: block;
+    width: min(100%, 760px);
+    max-height: calc(100dvh - 28px);
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .quick-view-image {
+    min-height: clamp(280px, 42vh, 420px);
+    padding: 24px;
+  }
+
+  .quick-view-image .pv-stage {
+    width: min(100%, 420px);
+  }
+
+  .quick-view-content {
+    max-height: none;
+    padding: 30px clamp(24px, 6vw, 48px) 32px;
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 600px) {
+  .quick-view-backdrop {
+    padding: 12px;
+  }
+
+  .quick-view-modal {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
+  }
+
+  .quick-view-image {
+    min-height: 260px;
+    padding: 20px;
+  }
+
+  .quick-view-image .pv-stage {
+    width: min(100%, 380px);
+    border-radius: 16px;
+  }
+
+  .quick-view-content {
+    padding: 24px 20px 26px;
+  }
+
+  .quick-view-content .eyebrow {
+    margin-bottom: 12px;
+    padding-right: 36px;
+    font-size: 10px;
+  }
+
+  .quick-view-content h2 {
+    font-size: 32px;
+  }
+
+  .quick-view-type {
+    margin-bottom: 16px;
+  }
+
+  .quick-view-copy {
+    margin-bottom: 16px;
+  }
+}
+
+.sv-form-notice {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(31, 122, 76, 0.18);
+  border-radius: 10px;
+  background: rgba(31, 122, 76, 0.08);
+  color: #1f7a4c;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.sv-form-notice.is-error {
+  border-color: rgba(179, 38, 30, 0.2);
+  background: rgba(179, 38, 30, 0.07);
+  color: #b3261e;
+}
+
+.sv-form .gold-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.ad-contact-summary {
+  margin: 0 0 14px;
+}
+
+.ad-contact-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ad-contact-table {
+  min-width: 1050px;
+}
+
+.ad-contact-table td:nth-child(2) {
+  min-width: 170px;
+  overflow-wrap: anywhere;
+}
+
+.ad-contact-message {
+  max-width: 320px;
+  max-height: 110px;
+  margin: 0;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ad-contact-status {
+  width: auto;
+  min-width: 100px;
+}
+
+.ad-new {
+  background: rgba(201, 169, 110, 0.2);
+  color: #8a6a2f;
+}
+
+.ad-read {
+  background: rgba(16, 27, 61, 0.1);
+  color: var(--navy);
+}
+
+.ad-closed {
+  background: rgba(31, 122, 76, 0.15);
+  color: #1f7a4c;
+}
 .rv-form { display: flex; flex-direction: column; }
 .rv-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
 

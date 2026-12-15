@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Ticket, Star, Tags,
   LogOut, Plus, Trash2, Save, Pencil, X, Eye, Check, TrendingUp,
-  Menu, Bell, Crown, Store, Receipt, Truck, MapPin, Phone, User, Heart,
+  Menu, Bell, Crown, Store, Receipt, Truck, MapPin, Phone, User, Heart, MessageSquare,
 } from 'lucide-react';
 import { SITE } from '../config/site';
 import { useAuth } from '../context/AuthContext';
@@ -18,6 +18,7 @@ const TABS = [
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'coupons', label: 'Coupons', icon: Ticket },
   { id: 'reviews', label: 'Reviews', icon: Star },
+  { id: 'messages', label: 'Messages', icon: MessageSquare },
 ];
 
 // Lightweight toast: any component calls notify(); AdminPanel renders it.
@@ -925,7 +926,89 @@ function Reviews() {
   );
 }
 
-const VIEWS = { dashboard: Dashboard, products: Products, categories: Categories, orders: Orders, customers: Customers, coupons: Coupons, reviews: Reviews };
+// ---------- Contact messages ----------
+function Messages() {
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState('');
+  const [page, setPage] = useState(1);
+  const [busyId, setBusyId] = useState('');
+
+  useEffect(() => { api.get('/admin/messages').then(setRows).catch((error) => setErr(error.message)); }, []);
+
+  const updateStatus = async (id, status) => {
+    setBusyId(id);
+    try {
+      const updated = await api.put(`/admin/messages/${id}/status`, { status });
+      setRows((current) => current.map((message) => (message._id === id ? updated : message)));
+      notify('Message status updated');
+    } catch (error) {
+      notify(error.message, 'err');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  if (err) return <p className="ad-error">{err}</p>;
+  if (!rows) return <p className="ad-muted">Loading messages…</p>;
+  if (!rows.length) return <p className="ad-muted">No contact messages yet.</p>;
+
+  const { current, items: pageRows } = getPageData(rows, page);
+  return (
+    <>
+      <p className="ad-muted ad-contact-summary">Customer enquiries, newest first.</p>
+      <div className="ad-contact-table-wrap">
+        <table className="ad-table ad-contact-table">
+          <thead><tr><th>Received</th><th>Customer</th><th>Topic</th><th>Order</th><th>Message</th><th>Status</th><th>Reply</th></tr></thead>
+          <tbody>
+            {pageRows.map((message) => (
+              <tr key={message._id}>
+                <td>{new Date(message.createdAt).toLocaleString()}</td>
+                <td>
+                  <strong>{message.name}</strong>
+                  <br />
+                  <a href={`mailto:${message.email}`}>{message.email}</a>
+                </td>
+                <td>{message.topic}</td>
+                <td>{message.orderNumber || '—'}</td>
+                <td><p className="ad-contact-message">{message.message}</p></td>
+                <td>
+                  <select
+                    className="ad-cell ad-contact-status"
+                    value={message.status}
+                    disabled={busyId === message._id}
+                    aria-label={`Status for message from ${message.name}`}
+                    onChange={(event) => updateStatus(message._id, event.target.value)}
+                  >
+                    <option value="new">New</option>
+                    <option value="read">Read</option>
+                    <option value="closed">Closed</option>
+                  </select>
+                </td>
+                <td>
+                  <a className="ad-btn" href={`mailto:${message.email}?subject=${encodeURIComponent(`Re: ${message.topic}`)}`}>
+                    Reply
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ListPagination page={current} totalItems={rows.length} onChange={setPage} />
+    </>
+  );
+}
+
+const VIEWS = {
+  dashboard: Dashboard,
+  products: Products,
+  categories: Categories,
+  orders: Orders,
+  customers: Customers,
+  coupons: Coupons,
+  reviews: Reviews,
+  messages: Messages,
+};
 
 function Toasts() {
   const [items, setItems] = useState([]);

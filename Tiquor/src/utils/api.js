@@ -2,8 +2,19 @@
 // HTTP-only cookie rides along, and throws a clean Error(message) on failure.
 const BASE = import.meta.env.VITE_API_URL || '';
 
+async function fetchApi(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(`Cannot reach the API at ${url}. Start the backend server and check that it is accessible.`);
+    }
+    throw error;
+  }
+}
+
 async function request(path, { method = 'GET', body, headers } = {}) {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetchApi(`${BASE}${path}`, {
     method,
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...headers },
@@ -30,7 +41,7 @@ const ORIGIN = BASE.replace(/\/api\/?$/, '');
 async function uploadImages(files) {
   const fd = new FormData();
   [...files].forEach((f) => fd.append('images', f));
-  const res = await fetch(`${BASE}/admin/upload`, { method: 'POST', credentials: 'include', body: fd });
+  const res = await fetchApi(`${BASE}/admin/upload`, { method: 'POST', credentials: 'include', body: fd });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.message || `Upload failed (${res.status})`);
   return (data.files || []).map((f) => `${ORIGIN}${f.url}`);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { getBrandByName } from '../../data/brands';
 import { getCategoryHref } from '../../data/categories';
@@ -8,8 +8,6 @@ import { takePerGroup } from '../../utils/products';
 import WatchShowcase from '../showcase/WatchShowcase';
 
 const CARD_POSITIONS = ['is-left', 'is-center', 'is-right'];
-// The newest piece from each of the three most recent houses (products are listed newest first).
-const newest = takePerGroup(products, 'brand', 1).slice(0, 3);
 
 /**
  * Closing invitation for the "Our story" page: a navy caseback panel with the call to
@@ -20,6 +18,10 @@ const newest = takePerGroup(products, 'brand', 1).slice(0, 3);
 function StoryClosing({ content }) {
   const podiumRef = useRef(null);
   const [revealed, setRevealed] = useState(false);
+
+  // The newest piece from each of the three most recent houses, read from the
+  // live catalogue on render (products are listed newest first).
+  const newest = useMemo(() => takePerGroup(products, 'brand', 1).slice(0, 3), []);
 
   // Play the watches' entrance once, when the showcase scrolls into view.
   useEffect(() => {

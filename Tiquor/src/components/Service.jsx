@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, BadgeCheck, Box, Check, Clock, Droplets, FileText, Headset, Magnet, Mail, MapPin,
   Package, Phone, ShieldCheck, Sparkles, Thermometer, Truck, Watch, Wrench, X,
@@ -7,6 +7,7 @@ import { SERVICE, SITE } from '../config/site';
 import { SERVICE_CLOSING, SERVICE_FAQ_HELP, SERVICE_PAGES } from '../data/service';
 import { products } from '../data/products';
 import { useHash } from '../hooks/useHash';
+import { api } from '../utils/api';
 import { parseHash } from '../utils/hash';
 import { formatPrice } from '../utils/price';
 
@@ -29,8 +30,6 @@ const ICONS = {
   wrench: Wrench,
 };
 const iconFor = (name) => ICONS[name] || Sparkles;
-// The catalogue is listed newest first, so these are the latest arrivals.
-const newestWatches = products.slice(0, SERVICE_CLOSING.watchCount);
 const twoDigits = (number) => String(number).padStart(2, '0');
 
 function SectionHead({ section, id }) {
@@ -201,13 +200,37 @@ function Faq({ items, help }) {
 
 const EMPTY_FORM = { name: '', email: '', order: '', topic: '', message: '' };
 
-// There is no server behind the form: it opens the shopper's email app with the message written out.
+// Store customer messages when the API is configured; retain the email fallback for theme-only use.
 function Contact({ section }) {
   const [form, setForm] = useState({ ...EMPTY_FORM, topic: section.topics[0] });
-  const setField = (key) => (event) => setForm({ ...form, [key]: event.target.value });
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const setField = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    setNotice(null);
+
+    if (api.enabled) {
+      setBusy(true);
+      try {
+        await api.post('/contact', {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          orderNumber: form.order.trim(),
+          topic: form.topic,
+          message: form.message.trim(),
+        });
+        setNotice({ type: 'success', message: 'Your message has been sent. Our team will be in touch soon.' });
+        setForm({ ...EMPTY_FORM, topic: section.topics[0] });
+      } catch (error) {
+        setNotice({ type: 'error', message: error.message || 'We could not send your message. Please try again.' });
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     const body = [
       form.message,
       '',
@@ -244,7 +267,10 @@ function Contact({ section }) {
           </li>
         ))}
         </ul>
-        <p className="sv-concierge-note"><ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" /> {section.cardNote}</p>
+        <p className="sv-concierge-note">
+          <ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" />
+          {api.enabled ? section.cardNote : 'Your message opens in your email app so you can send it directly to our team.'}
+        </p>
       </aside>
 
       <form className="sv-form" onSubmit={handleSubmit}>
@@ -266,26 +292,33 @@ function Contact({ section }) {
         <div className="sv-form-grid">
           <label>
             <span>Your name</span>
-            <input type="text" autoComplete="name" placeholder="Full name" value={form.name} onChange={setField('name')} required />
+            <input type="text" autoComplete="name" maxLength={120} placeholder="Full name" value={form.name} onChange={setField('name')} required />
           </label>
           <label>
             <span>Email address</span>
-            <input type="email" autoComplete="email" placeholder="you@email.com" value={form.email} onChange={setField('email')} required />
+            <input type="email" autoComplete="email" maxLength={254} placeholder="you@email.com" value={form.email} onChange={setField('email')} required />
           </label>
           <label className="is-wide">
             <span>Order number <em>(optional)</em></span>
-            <input type="text" placeholder="If your message is about an order" value={form.order} onChange={setField('order')} />
+            <input type="text" maxLength={100} placeholder="If your message is about an order" value={form.order} onChange={setField('order')} />
           </label>
           <label className="is-wide">
             <span>Your message</span>
-            <textarea rows={5} placeholder="Tell us how we can help" value={form.message} onChange={setField('message')} required />
+            <textarea rows={5} maxLength={5000} placeholder="Tell us how we can help" value={form.message} onChange={setField('message')} required />
           </label>
         </div>
 
         <div className="sv-form-foot">
-          <button className="gold-button" type="submit">{section.submitLabel} <span>→</span></button>
-          <p>{section.submitNote}</p>
+          <button className="gold-button" type="submit" disabled={busy}>
+            {busy ? 'Sending…' : api.enabled ? 'Send message' : section.submitLabel} <span>→</span>
+          </button>
+          <p>{api.enabled ? section.formIntro : section.submitNote}</p>
         </div>
+        {notice && (
+          <p className={`sv-form-notice is-${notice.type}`} role={notice.type === 'error' ? 'alert' : 'status'}>
+            {notice.message}
+          </p>
+        )}
       </form>
     </div>
   );
@@ -315,6 +348,10 @@ function Service() {
 
   // "Still need help?" under each answer; left out on the contact page itself.
   const faqHelp = SERVICE_FAQ_HELP.href === page.path ? null : SERVICE_FAQ_HELP;
+
+  // Latest arrivals, read from the live catalogue on render (the array's contents
+  // are swapped in from the API at startup) rather than frozen at module load.
+  const newestWatches = useMemo(() => products.slice(0, SERVICE_CLOSING.watchCount), []);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });

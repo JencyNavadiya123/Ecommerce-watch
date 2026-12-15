@@ -31,9 +31,13 @@ npm run dev               # http://localhost:5000/api   (auto-restart)
 #   or: npm start
 ```
 
-Then run the frontend as usual (`npm run dev` in the project root → http://localhost:5173).
+Keep the API terminal running. In a **second terminal**, start the frontend from the
+project root (`Tiquor/`) with `npm run dev` → http://localhost:5173.
 The theme reads `VITE_API_URL=http://localhost:5000/api` from the root `.env`.
-If the API is down, the theme falls back to its bundled data, so it always renders.
+If the browser reports that it cannot reach the API, check that MongoDB is running
+and that the backend terminal reports `API running on http://localhost:5000/api`.
+The storefront still renders bundled products while the API is down, but API-backed
+features such as sign-in and contact-message submission require the backend.
 
 ### First admin login
 ```
@@ -74,9 +78,14 @@ Public registration can only ever create a `customer`. Admins are made only by
 ### Orders — `/api/orders`  (all auth)  — `POST /`, `GET /my-orders`, `GET /:id`, `PUT /:id/cancel`
 ### Coupons — `/api/coupons`  — `POST /validate` (auth), CRUD (admin)
 ### Reviews — `/api/reviews`  — `GET /product/:id` (public), `POST /` (auth), moderation (admin)
+### Contact — `/api/contact`
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/` | public | submit a customer message (rate-limited) |
 ### Admin — `/api/admin`  (all admin)
 `GET /dashboard`, `GET /customers`, `GET /customers/:id`, `PUT /customers/:id/status`,
-`GET /products`, `GET /orders`, `PUT /orders/:id`, `POST /upload` (multipart `images`)
+`GET /products`, `GET /orders`, `PUT /orders/:id`, `GET /messages`, `PUT /messages/:id/status`,
+`POST /upload` (multipart `images`)
 
 ## Notes
 - **Prices & totals are always computed on the server** from live products; client

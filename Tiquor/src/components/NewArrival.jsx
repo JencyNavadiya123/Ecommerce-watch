@@ -18,28 +18,35 @@ import QuickView from './product/QuickView';
 import CollectionShowcase from './collection/CollectionShowcase';
 
 const { showcase, shop, latest } = NEW_ARRIVAL_CONTENT;
-// The catalogue is listed newest first, so the first few products are the latest
-// arrivals across every brand. A product added to the top of the list appears here.
-const latestArrivals = products.slice(0, latest.count);
-// The listing shows each brand's newest pieces (capped per brand); brand pages
-// show the whole collection.
-const newArrivals = takePerGroup(products, 'brand', shop.perBrand);
-const brandCounts = countBy(newArrivals, 'brand');
-const brandTabs = [
-  { id: ALL, label: 'All brands', count: newArrivals.length },
-  ...brands.map((brand) => ({ id: brand, label: brand, count: brandCounts[brand] })),
-];
-// "Fresh from": the houses with the most recent arrivals, newest first.
-const freshBrands = takePerGroup(products, 'brand', 1)
-  .slice(0, shop.freshCount)
-  .map((product) => getBrandByName(product.brand))
-  .filter(Boolean);
-const moreBrands = brands.length - freshBrands.length;
-const stats = [
-  { label: 'Pieces', value: newArrivals.length },
-  { label: 'Houses', value: brands.length },
-  { label: 'Save up to', value: `${Math.max(...newArrivals.map(getDiscount))}%`, accent: true },
-];
+
+// These lists are derived from the live catalogue (`products` / `brands`), whose
+// contents are swapped in from the API at startup (see loadProductsFromApi).
+// They MUST be computed during render — not at module scope — or they would
+// freeze the bundled fallback data and never reflect the database.
+function buildArrivalData() {
+  // The catalogue is listed newest first, so the first few products are the
+  // latest arrivals across every brand.
+  const latestArrivals = products.slice(0, latest.count);
+  // The listing shows each brand's newest pieces (capped per brand).
+  const newArrivals = takePerGroup(products, 'brand', shop.perBrand);
+  const brandCounts = countBy(newArrivals, 'brand');
+  const brandTabs = [
+    { id: ALL, label: 'All brands', count: newArrivals.length },
+    ...brands.map((brand) => ({ id: brand, label: brand, count: brandCounts[brand] })),
+  ];
+  // "Fresh from": the houses with the most recent arrivals, newest first.
+  const freshBrands = takePerGroup(products, 'brand', 1)
+    .slice(0, shop.freshCount)
+    .map((product) => getBrandByName(product.brand))
+    .filter(Boolean);
+  const moreBrands = brands.length - freshBrands.length;
+  const stats = [
+    { label: 'Pieces', value: newArrivals.length },
+    { label: 'Houses', value: brands.length },
+    { label: 'Save up to', value: newArrivals.length ? `${Math.max(...newArrivals.map(getDiscount))}%` : '—', accent: true },
+  ];
+  return { latestArrivals, newArrivals, brandTabs, freshBrands, moreBrands, stats };
+}
 
 function ArrivalShowcase() {
   return (
@@ -78,6 +85,12 @@ function NewArrival() {
   const brandTabsRef = useRef(null);
   const [filters, setFilters] = useState(() => filtersFromHash(location.hash) || DEFAULT_FILTERS);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
+
+  // Derived from the live catalogue on every render (see buildArrivalData).
+  const { latestArrivals, newArrivals, brandTabs, freshBrands, moreBrands, stats } = useMemo(
+    () => buildArrivalData(),
+    [],
+  );
 
   // The home page shows only the latest arrivals; "#new" (and its filter links) shows the full listing.
   const isFullListing = parseHash(location.hash).path === SHOP_PATH;
@@ -248,3 +261,4 @@ function NewArrival() {
 }
 
 export default NewArrival;
+  
